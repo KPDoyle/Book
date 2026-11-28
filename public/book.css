@@ -76,3 +76,6 @@ body{background:radial-gradient(ellipse at 50% 15%,#23445b,#091a2b 68%);color:#f
 .mesh-content.book-cover .cover-panel{backdrop-filter:none;background:#08182de8}
 .book-spread:not(.is-turning) > .book-leaf{box-shadow:inset 0 -3px 4px #7a542420}
 @media(max-width:540px){.book-object.opening-cover,.book-object.closing-cover{filter:none}.book-object.is-closed,.card-shell .book-object.is-closed{width:50%}.book-shell{overflow:clip;overflow-clip-margin:16px}}
+
+/* Keep page count below sender on both desktop and mobile. */
+#recipientForm label:has(#senderName),#recipientForm label:has(#pageCount){grid-column:1/-1}
