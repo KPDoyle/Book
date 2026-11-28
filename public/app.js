@@ -66,12 +66,12 @@ function playPageTurn(spread,front,forward,oldPhoto,{cover=false,closing=false,o
   slice.append(face(source,forward?i:TURN_STRIPS-1-i,false),face(reverse,forward?TURN_STRIPS-1-i:i,true));
   sheet.append(slice);segments.push(slice);
  }
- const shadow=node('div','page-cast-shadow');shadow.setAttribute('aria-hidden','true');
+ const shadow=node('div','page-cast-shadow');shadow.setAttribute('aria-hidden','true');shadow.classList.add(forward?'shadow-forward':'shadow-backward');
  spread.append(shadow,sheet);spread.classList.add('is-turning');
  if(cover)object.classList.add(closing?'closing-cover':'opening-cover');
  let raf=0,done=false,start=null;
  const duration=cover?1200:950;
- const finish=()=>{if(done)return;done=true;cancelAnimationFrame(raf);sheet.remove();shadow.remove();spread.classList.remove('is-turning');object.classList.remove('opening-cover','closing-cover');object.style.removeProperty('--cover-shift');if(oldPhoto)URL.revokeObjectURL(oldPhoto);if(activeTurn===finish)activeTurn=null;onDone?.()};
+ const finish=()=>{if(done)return;done=true;cancelAnimationFrame(raf);sheet.remove();shadow.remove();spread.classList.remove('is-turning');object.classList.remove('opening-cover','closing-cover');object.style.removeProperty('--cover-shift');object.style.removeProperty('--cover-reveal');if(oldPhoto)URL.revokeObjectURL(oldPhoto);if(activeTurn===finish)activeTurn=null;onDone?.()};
  activeTurn=finish;
  function draw(now){
   if(done)return;if(!sheet.isConnected){finish();return}
@@ -86,7 +86,7 @@ function playPageTurn(spread,front,forward,oldPhoto,{cover=false,closing=false,o
   }
   shadow.style.opacity=String(.48*Math.sin(Math.PI*p));
   shadow.style.transform='scaleX('+(.25+.75*Math.sin(Math.PI*p))+')';
-  if(cover)object.style.setProperty('--cover-shift',String(-25*(1-p))+'%');
+  if(cover){object.style.setProperty('--cover-shift',String(-25*(1-p))+'%');object.style.setProperty('--cover-reveal',String(Math.min(1,p*1.8)));}
   if(elapsed<1)raf=requestAnimationFrame(draw);else finish();
  }
  draw(performance.now());
@@ -98,7 +98,7 @@ async function showPage(n,animate=true){
  const motion=animate&&next!==previous&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
  if(motion&&next===0){
   const spread=el('bookSpread');
-  if(spread){const savedPage=page,oldObject=spread.closest('.book-object');
+  if(spread){const savedPage=page;
    // Build the closed cover in a detached tree without swapping the visible spread.
    const cover=createCover();
    playPageTurn(spread,cover,true,'',{cover:true,closing:true,onDone:()=>{if(page===savedPage){page=0;renderBook()}}});return;}
