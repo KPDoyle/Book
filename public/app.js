@@ -6,7 +6,7 @@ function coverUrl(name){return specialCovers[name]?'/covers/'+specialCovers[name
 function themeImage(name){return ({'Dickensian London':'carol','Victorian Christmas market':'market','Snowy coaching inn':'inn'})[name]||(name?'scenes/'+name.toLowerCase().replace(/[^a-z0-9]+/g,'-'):'carol')}
 function mediaUrl(media,thumb=false){return !media?'':media.scene?(specialCovers[media.scene]?coverUrl(media.scene):artUrl+'/'+themeImage(media.scene)+'.webp'):'https://media.giphy.com/media/'+encodeURIComponent(media.id)+(thumb?'/200w_s.gif':'/giphy.gif')}
 let studioCalendarId='',studioPreviewKind='sample',pageCount=6,state={},page=0,seq=0,photoUrl='',touchX=0;
-street.style.setProperty('--street','url("'+artUrl+'/hd/'+themeImage(defaultCalendarScene)+'.webp")');
+street.style.setProperty('--street','url("'+coverUrl(defaultCalendarScene)+'")');
 const scenes=['Cotswold Christmas','Alpine chalets','Paris at Christmas','Victorian drawing room','Moonlit sleigh ride','Northern lights cabin'];
 function setStudioPreview(kind,id,count=6){const n=Math.max(1,Math.min(25,count||6));if(id!==studioCalendarId||kind!==studioPreviewKind||n!==pageCount){page=0;studioCalendarId=id;studioPreviewKind=kind;pageCount=n;renderBook()}else if(page)showPage(page,false);else renderBook()}
 function node(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n}
@@ -21,7 +21,26 @@ function renderBook(){
  shell.append(object);const nav=node('nav','book-controls');nav.setAttribute('aria-label','Book navigation');const prev=btn(page===1?'← Cover':'← Previous','book-nav',()=>showPage(Math.max(0,page-1)));prev.disabled=!page;const count=node('span','book-counter',page?(pageCount===1?'Inside your card':'Page '+page+' of '+pageCount):(pageCount===1?'Greeting card':pageCount+' illustrated pages'));count.setAttribute('aria-live','polite');nav.append(prev,count,btn(!page?'Open →':page===pageCount?(pageCount===1?'Close card ↗':'Close book ↗'):'Next →','book-nav primary',()=>showPage(!page?1:page===pageCount?0:page+1)));shell.append(nav);
  if(page&&pageCount>1){const dots=node('div','page-dots');for(let i=1;i<=pageCount;i++){const b=btn(String(i),'page-dot',()=>showPage(i));b.setAttribute('aria-label','Page '+i);if(i===page)b.setAttribute('aria-current','page');dots.append(b)}shell.append(dots)}grid.append(shell);
 }
-async function showPage(n,animate=true){const previous=page;page=Math.max(0,Math.min(pageCount,n));renderBook();const spread=el('bookSpread');if(!spread)return;if(animate)spread.classList.add(previous>page?'turn-back':'turn-forward');const request=seq,media=spread.querySelector('.page-media'),note=spread.querySelector('.page-note');if(!recipient&&!studioCalendarId){const img=node('img');img.src=artUrl+'/'+themeImage(scenes[(page-1)%scenes.length])+'.webp';img.alt='Illustrated scene';media.append(img);note.textContent='';return}
+function playPageTurn(spread,front,forward,oldPhoto){
+ const sheet=node('div','turn-sheet '+(forward?'turn-left':'turn-right'));
+ sheet.setAttribute('aria-hidden','true');sheet.inert=true;
+ front.classList.add('turn-face','turn-front');
+ const back=spread.querySelector(forward?'.left-leaf':'.right-leaf').cloneNode(true);
+ back.classList.add('turn-face','turn-reverse');
+ sheet.append(front,back);spread.append(sheet);
+ let done=false;
+ const finish=()=>{if(done)return;done=true;sheet.remove();if(oldPhoto)URL.revokeObjectURL(oldPhoto)};
+ sheet.addEventListener('animationend',e=>{if(e.target===sheet)finish()});
+ setTimeout(finish,1000);
+}
+async function showPage(n,animate=true){
+ const previous=page,next=Math.max(0,Math.min(pageCount,n)),forward=next>previous;
+ const motion=animate&&next!==previous&&next>0&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const source=motion?document.querySelector(previous===0?'.book-cover':forward?'.right-leaf:not(.turn-face)':'.left-leaf:not(.turn-face)'):null;
+ const front=source?.cloneNode(true),oldPhoto=front?photoUrl:'';
+ if(front)photoUrl='';
+ page=next;renderBook();const spread=el('bookSpread');if(!spread)return;
+ if(front)playPageTurn(spread,front,forward,oldPhoto);const request=seq,media=spread.querySelector('.page-media'),note=spread.querySelector('.page-note');if(!recipient&&!studioCalendarId){const img=node('img');img.src=artUrl+'/'+themeImage(scenes[(page-1)%scenes.length])+'.webp';img.alt='Illustrated scene';media.append(img);note.textContent='';return}
  const q=new URLSearchParams({day:String(page)});if(role==='admin')q.set('id',studioCalendarId);
  try{const [card,photo]=await Promise.all([fetch('/api/recipients?'+q+'&card=1',{headers,cache:'no-store'}),fetch('/api/recipients?'+q,{headers,cache:'no-store'})]);if(!card.ok)throw Error('This page could not load. Try again.');const data=await card.json();if(request!==seq)return;const img=node('img');img.alt=data.media?.title||'Your personalised picture';if(photo.ok){const blob=await photo.blob();if(request!==seq)return;photoUrl=URL.createObjectURL(blob);img.src=photoUrl}else img.src=mediaUrl(data.media);img.onerror=()=>{if(request===seq)media.replaceChildren(node('p','','Picture unavailable.'))};media.replaceChildren(img);note.textContent=data.note||''}catch(e){if(request===seq)note.textContent=e.message}
 }
