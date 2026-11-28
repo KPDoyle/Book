@@ -1,0 +1,45 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0c203b"><meta name="description" content="Create a personalised animated book or greeting card."><meta name="referrer" content="no-referrer"><link rel="icon" href="/icon.svg"><title>Book Post · Stories worth sharing</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/edition.css"><link rel="stylesheet" href="/book.css"><body><header><button id="adminHome" type="button" hidden><span aria-hidden="true">⌂</span> Home</button><strong style="min-width:0"><span class="book-brand">✦ Book Post <small>STORIES WORTH SHARING</small></span></strong><nav><button type="button" hidden id="studioLogout">Log out</button></nav></header><main><section class="calendar"><div class="mast"><span aria-hidden="true">✦</span><h1>A little book. A lasting memory.</h1><p hidden></p></div><div id="samplePicker" hidden><a class="createGift" href="/owner.html#signup">Create your own book</a> <a class="signInLink" href="/owner.html">Sign in</a></div><section id="letter" class="giftLetter" hidden><p id="toLine"></p><p id="giftMessage"></p><p id="fromLine"></p></section><section id="studio" hidden>
+<div class="studioHeading"><h2>Recipient books & cards</h2><div id="accountSettings"></div></div>
+<label>Open a saved book or create a new book <select id="library"><option value="">Create a book</option></select></label>
+<nav id="studioSections" aria-label="Book editor" hidden>
+<button type="button" data-section="recipientForm" aria-controls="recipientForm">Details</button>
+<button type="button" data-section="windowSection" aria-controls="windowSection">Pages</button>
+<button type="button" data-section="shareSection" aria-controls="shareSection">Share</button>
+</nav><p id="studioStatus" role="status"></p>
+<form id="recipientForm"><fieldset><legend>Book details</legend>
+<label>Recipient email<input type="email" id="recipientEmail" required autocomplete="off"></label>
+<label>To<input id="recipientName" maxlength="60"></label><label>Personal Message<textarea id="dedication" maxlength="400" rows="3" placeholder="I chose these little surprises because…"></textarea></label><label>From<input id="senderName" maxlength="60"></label>
+<label>Select some topics your recipient would like<textarea id="categories" rows="2" placeholder="Minions and Christmas, horses, dogs and snow"></textarea><small>Leave blank for Christmas pictures, or separate searches with commas. Use “and” to prioritise matches for both interests. Up to 8 searches.</small></label>
+<label>Cover & Background<select id="calBg"></select><img class="artSample" id="calendarArt" alt=""></label><label>Or upload your own background image<input id="customBackgroundFile" type="file" accept="image/*"><small>Choose a photo or image to personalise this calendar. It will be resized before upload.</small></label><p id="customBackgroundStatus" role="status"></p><button type="button" id="clearCustomBackground" hidden>Use selected scene instead</button>
+<label>Number of pages<select id="pageCount"><option value="1">1 – Greeting card</option><option value="2">2 pages</option><option value="3">3 pages</option><option value="4">4 pages</option><option value="5">5 pages</option><option value="6" selected>6 pages</option><option value="7">7 pages</option><option value="8">8 pages</option><option value="9">9 pages</option><option value="10">10 pages</option><option value="11">11 pages</option><option value="12">12 pages</option><option value="13">13 pages</option><option value="14">14 pages</option><option value="15">15 pages</option><option value="16">16 pages</option><option value="17">17 pages</option><option value="18">18 pages</option><option value="19">19 pages</option><option value="20">20 pages</option><option value="21">21 pages</option><option value="22">22 pages</option><option value="23">23 pages</option><option value="24">24 pages</option><option value="25">25 pages</option></select><small>One page makes a folding card. Choose 2–25 for a bound book. Page count is fixed after creation.</small></label><button id="build">Find content and create book</button></fieldset></form>
+<div id="delivery" hidden><section id="windowSection" hidden><p id="draftStatus" role="status"></p><form id="doorForm"><fieldset>
+<legend>Edit a book page</legend>
+<div class="dayToolbar"><label>Choose a page<select id="editDay"></select></label><button type="button" id="prevDay" aria-label="Previous page">←</button><button type="button" id="nextDay" aria-label="Next page">→</button></div><details id="matches"><summary>View all pages</summary><div id="matchGrid"></div></details>
+<div class="windowColumns">
+  <div class="windowMedia">
+    <h3 id="mediaHeading">Page content</h3>
+    <div class="windowActions">
+      <button type="button" id="animationMode" aria-expanded="false" aria-controls="animationResults">Find a different animation</button>
+      <label class="photoPicker"><span class="choosePhotoText">Upload photo</span><input type="file" accept="image/*" id="recipientPhoto"></label>
+    </div>
+    <span id="recipientFilename" class="fileName" role="status"></span>
+    <div id="savedView"><img id="savedPhotoPreview" hidden alt="Current content of the selected page"></div>
+    <div>
+      <div id="animationResults" hidden>
+        <div class="animationSearchRow"><label>Search by topic<input id="animationQuery" type="search" maxlength="200" enterkeyhint="search" placeholder="e.g. dogs playing in snow"></label><button type="button" id="searchAnimations">Search</button></div>
+        <p id="animationFeedback" role="status"></p>
+        <div id="animationChoices" role="group" aria-label="Matching animations"></div>
+        <img id="candidatePreview" hidden alt="Selected animation preview">
+        <button type="button" id="saveAnimation" disabled>Save selected animation</button> <button type="button" id="cancelAnimation">Cancel</button>
+      </div>
+    </div>
+
+
+  </div>
+  <div class="windowMessage">
+    <label>Personal note for this page<textarea id="dayNote" rows="5" maxlength="320"></textarea></label>
+    <button id="saveNote" type="submit" disabled>Save note</button>
+  </div>
+</div>
+</fieldset></form>
+</section><section id="shareSection" hidden><h3 id="inviteHeading" tabindex="-1">Preview and share</h3><div class="sharePreview"><a id="previewInvite">Preview saved book ↗</a></div><label>Private invitation<input id="inviteUrl" readonly></label><div class="inviteActions"><button type="button" id="copyInvite">Copy invitation</button><a id="mailInvite">Send email</a></div></section></div><button hidden type="button" id="deleteCalendar">Delete book</button></section><section id="editor" hidden><label for="topics">Choose your recipient’s topic</label><select id="topics"></select><form id="discover"><input id="interest" aria-label="Custom topic" placeholder="Or enter an interest" minlength="2" maxlength="60" required><button>Find 25 GIFs</button></form><button hidden id="share">Copy invitation</button><a id="testLink" target="_blank" rel="noopener">Preview all doors</a><span id="saved" role="status"></span></section><small id="mode" hidden></small><p id="hint" role="status" hidden></p><div id="studioPreviewHeading" hidden><h2 id="studioPreviewTitle">Book preview</h2><a id="openStudioPreview" hidden target="_blank" rel="noopener">Open saved recipient preview ↗</a></div><section id="studioPreviewLetter" class="giftLetter" aria-label="Personal message preview" hidden><p id="previewTo"></p><p id="previewMessage"></p><p id="previewFrom"></p></section><div class="street-scroll" tabindex="0" aria-label="Christmas advent book"><div class="street"><div class="lights" aria-hidden="true"></div><div class="flurries" aria-hidden="true"></div><div id="grid"></div></div></div></section></main><footer><span class="book-brand">✦ Book Post <small>STORIES WORTH SHARING</small></span><small style="display:block;text-align:center;margin:0 auto 1rem;color:#f7dfa8;font-family:Georgia,serif">© 2026 Kevin Doyle. All rights reserved. 🥂</small></footer><script src="/app.js"></script><script src="/studio.js"></script></body></html>

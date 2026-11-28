@@ -1,0 +1,111 @@
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif&display=swap");
+
+header:has(#adminHome:not([hidden])){justify-content:flex-start}
+header:has(#adminHome:not([hidden])) nav{margin-left:auto}
+#studio{
+  --book:"Instrument Serif",Georgia,serif;
+  --ui:"DM Sans","Segoe UI",Arial,sans-serif;
+  font-family:var(--ui);
+}
+#studio{margin-top:22px;background:linear-gradient(140deg,#1c3953,#132c44);border-color:#b89e6b77}
+#studio h2,#studio legend{font:400 clamp(33px,3.5vw,49px)/1.1 var(--book);letter-spacing:-.02em}
+#studio legend{font-size:28px;padding-inline:8px}
+#studio label{font:500 15px/1.45 var(--ui);gap:6px}#studio label small,#studio .matchTile small{font:400 13px/1.45 var(--ui);letter-spacing:normal}
+#studio input,#studio textarea,#studio select,#studio button{font-family:var(--ui)}
+#studio #deleteCalendar{background:transparent;color:#ffcfbe;border:1px solid #b28778;margin-top:8px}
+#studio :is(fieldset,#lookup){border-color:#708294}
+
+@media(max-width:680px){#studio input,#studio textarea,#studio select{font-size:16px}}
+
+/* Account pages use the same illustrated world as the gift. */
+.accountLayout{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1fr);max-width:960px;margin:clamp(20px,4vw,60px) auto;padding:0;overflow:hidden;border:1px solid #aa936b;border-radius:14px;background:#fff9ed;box-shadow:0 18px 48px #06162966}
+.accountArt{background:linear-gradient(0deg,#14263933,transparent 55%),url('https://calendar-post-kevindoyle.vercel.app/carol.webp') center/cover;min-height:360px}
+.accountLayout .owner{width:100%;min-width:0;max-width:none;margin:0;padding:clamp(22px,4vw,48px);background:#fff9ed;box-shadow:none;font:400 16px/1.5 "DM Sans",system-ui,sans-serif}
+.accountLayout .owner h1{font:400 clamp(34px,4vw,48px)/1.05 "Instrument Serif",Georgia,serif;letter-spacing:-.02em}
+.accountLayout .owner form{gap:12px}.accountLayout .owner :is(input,button,.button){min-height:44px;max-width:100%}
+.accountLayout .owner input{width:100%;min-width:0;background:#fffefa}
+.accountLayout .owner button[type=button]:not(#logout){background:transparent;color:#17334b;border-color:#a69479}
+.accountLayout .owner [role=status]:empty{display:none}
+.sampleReturn{color:#ffe4b5;text-underline-offset:4px;font-size:14px}
+#studio fieldset{grid-template-columns:repeat(2,minmax(0,1fr))}
+#recipientForm label:has(#recipientEmail),#studio .photoPicker{grid-column:1/-1}
+.inviteActions{display:flex;gap:10px;flex-wrap:wrap;margin-block:12px}
+#studio .inviteActions a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin:0;padding:7px 12px;border:1px solid #b69e72;border-radius:5px;text-decoration:none}
+#studio summary{padding-block:10px;min-height:44px}
+.mast h1{text-wrap:balance;overflow-wrap:anywhere}
+@media(max-width:680px){.accountLayout{grid-template-columns:minmax(0,1fr);margin:18px auto}.accountArt{min-height:0;height:clamp(88px,22vw,128px);background-position:center 43%}#studio fieldset{grid-template-columns:minmax(0,1fr)}.accountLayout .owner{padding:22px 18px}}
+@media(max-width:440px){#samplePicker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));text-align:center}#samplePicker label,#samplePicker select,#samplePicker .createGift{grid-column:1/-1}#samplePicker a,#samplePicker button{margin:0}.inviteActions>*{flex:1 1 100%}header:has(#studioLogout:not([hidden])){flex-wrap:wrap}header:has(#studioLogout:not([hidden])) nav{margin-left:auto}}
+
+.photoPicker{position:relative}.photoPicker #recipientPhoto{position:absolute;width:1px!important;height:1px!important;min-height:0!important;padding:0!important;clip-path:inset(50%)}.choosePhotoText{justify-self:start;padding:10px 16px;background:#f2d59b;color:#183047;border-radius:5px;cursor:pointer}.photoPicker:focus-within .choosePhotoText{outline:3px solid #ffcf6d;outline-offset:3px}#savedPhotoPreview{max-width:100%;max-height:180px;object-fit:contain;justify-self:start;border-radius:5px}
+
+#doorForm fieldset{display:block}
+#doorForm .windowDay{max-width:18rem;margin-bottom:1rem}
+.windowColumns{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(16px,3vw,32px);border-top:1px solid #708294;padding-top:1rem}
+.windowMedia,.windowMessage{display:grid;min-width:0;gap:12px;align-content:start}
+#doorForm .fileName{overflow-wrap:anywhere}
+#doorForm .fileName:empty{display:none}
+#doorForm #savedPhotoPreview{box-sizing:border-box;width:100%;height:clamp(160px,24vw,240px);max-height:none;background:#0e2336;border:1px solid #52677a;border-radius:8px}
+#doorForm button{justify-self:start}
+#doorForm #replaceGif{background:transparent;color:#ffe2ac;border:1px solid #af986f}
+#doorForm .choosePhotoText{display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box}
+@media(max-width:680px){
+  .windowColumns{grid-template-columns:minmax(0,1fr)}
+  #doorForm .windowDay{max-width:none}
+  .windowMessage{border-top:1px solid #52677a;padding-top:16px}
+  #doorForm button{justify-self:stretch}
+}
+
+.mediaSwitch{display:flex;padding:4px;gap:4px;border-radius:9px;background:#10263b;border:1px solid #52677a}
+#doorForm .mediaSwitch button{flex:1;background:transparent;color:#e1e9f1;border-radius:6px}
+#doorForm .mediaSwitch button[aria-pressed="true"]{background:#f2d59b;color:#183047}
+.mediaPanel{display:grid;gap:10px;min-width:0}
+.mediaPanel[hidden]{display:none}
+#animationPanel select{min-height:44px}
+
+#animationChoices{display:flex;gap:8px;overflow-x:auto;max-width:100%;padding:5px 3px 12px;scroll-snap-type:x proximity}
+#animationChoices label{flex:0 0 88px;position:relative;cursor:pointer;scroll-snap-align:start}
+#animationChoices img{width:88px;height:72px;object-fit:cover;border:2px solid transparent;border-radius:6px;box-sizing:border-box}
+#animationChoices input{position:absolute;width:1px;height:1px;opacity:0}
+#animationChoices input:checked+img,#animationChoices input:focus-visible+img{outline:2px solid #ffcf6d}
+#animationResults{min-width:0}
+#animationFeedback{margin:0 0 8px}
+#candidatePreview{display:block;width:100%;height:190px;object-fit:contain;background:#10263b;margin:0 0 10px}
+#candidatePreview[hidden]{display:none}
+#saveAnimation:disabled{opacity:.55}
+
+#studio .studioHeading{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#accountSettings p{margin:0;font-size:14px}
+#studioSections{display:flex;gap:4px;margin-top:18px;padding:4px;border:1px solid #708294;border-radius:8px;background:#10263b}
+#studioSections button{flex:1;background:transparent;color:#e1e9f1}
+#studioSections button[aria-current]{background:#f2d59b;color:#183047}
+#studio [hidden]{display:none!important}
+#studioStatus:empty{display:none}
+#studioStatus:not(:empty){padding:8px 12px;border-left:3px solid #d4b477;text-align:left}
+#studio #delivery{margin-top:12px}
+#doorForm #matches{margin-bottom:16px}
+#shareSection{display:grid;gap:14px;padding:clamp(14px,2vw,24px);border:1px solid #708294;border-radius:8px}
+#shareSection h3{margin:0;color:#ffe2ac;font:400 28px var(--book)}
+#shareSection .inviteActions{margin:0}
+.sharePreview a{display:inline-flex;align-items:center;min-height:44px}
+
+.dayToolbar,.windowActions{display:flex;align-items:end;gap:8px;flex-wrap:wrap}
+.dayToolbar label{flex:0 1 15rem}
+.dayToolbar button{min-width:44px}
+#doorForm button:disabled{opacity:.48;cursor:default}
+#doorForm .windowActions .photoPicker{width:auto}
+#doorForm .windowActions .choosePhotoText,#doorForm #cancelAnimation{border:1px solid #baab8d;background:transparent;color:#ffe2ac;box-sizing:border-box}
+#doorForm .windowMedia h3{margin:0;color:#ffe2ac;font:400 26px var(--book)}
+#savedView{min-width:0}
+#savedView img{display:block}
+#doorForm #matches{margin-top:6px}
+#doorForm .windowMessage{padding:16px;border:1px solid #617487;border-radius:8px}
+@media(max-width:480px){.dayToolbar label{flex:1 1 100px}}
+
+.animationSearchRow{display:flex;align-items:end;gap:8px;margin-bottom:12px}
+.animationSearchRow label{flex:1;min-width:0}
+#studio .animationSearchRow input{min-height:44px}
+
+#studioPreviewHeading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:24px 0 12px;text-align:left}
+#studioPreviewHeading[hidden]{display:none}
+#studioPreviewHeading h2{margin:0;color:inherit;font:normal clamp(26px,3vw,36px) Georgia,serif}
+#openStudioPreview{color:inherit;text-underline-offset:4px;padding:10px 0}
