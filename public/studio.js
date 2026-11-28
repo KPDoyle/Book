@@ -110,7 +110,7 @@ function previewArt(){
   const selected=el('calBg').value;
   if(!selected)return;
   const theme=themeImage(selected);
-  const imageUrl=pendingBackgroundUrl||(current?.customBackground&&current.customBackgroundUrl)||(artUrl+'/hd/'+theme+'.webp');
+  const imageUrl=pendingBackgroundUrl||(current?.customBackground&&current.customBackgroundUrl)||coverUrl(selected);
   street.style.setProperty('--street','url("'+imageUrl+'")');
   street.dataset.theme=pendingBackgroundUrl||current?.customBackground?'custom':theme;
   el('calendarArt').src=imageUrl;
@@ -170,7 +170,7 @@ function door(){
   clearChoices();
   el('recipientFilename').textContent='';
   if(!current)return;
-  activeDay=Number(el('editDay').value);
+  activeDay=Math.max(1,Math.min(current.doors.length,Number(el('editDay').value)||1));
   el('prevDay').disabled=activeDay===1;
   el('nextDay').disabled=activeDay===current.doors.length;
   el('mediaHeading').textContent='Page '+activeDay+' · Page content';
@@ -229,8 +229,8 @@ function display(c){
     return tile;
   }));
   for(const [day,src] of doorPhotos)updatePhotoTile(day,src);
-  const url=shareOrigin+'/#calendar='+c.invite;
-  el('inviteUrl').value=url;el('previewInvite').href='/#calendar='+c.test+'&preview=1';
+  const url=shareOrigin+'/#book='+c.invite;
+  el('inviteUrl').value=url;el('previewInvite').href='/#book='+c.test+'&preview=1';
   el('openStudioPreview').href=el('previewInvite').href;
   el('previewInvite').target='_blank';el('previewInvite').rel='noopener';
   el('mailInvite').href='mailto:'+encodeURIComponent(c.email)+'?subject='+encodeURIComponent('A personal Book Post gift for you')+'&body='+encodeURIComponent('A little book of surprises, made especially for you.\n\n'+url);
@@ -385,7 +385,7 @@ el('recipientPhoto').onchange=e=>{const file=e.target.files[0];if(!file)return;c
     const thumb=document.createElement('canvas');thumb.width=160;thumb.height=Math.max(1,Math.round(160*cv.height/cv.width));if(thumb.height>160){thumb.width=Math.max(1,Math.round(160*cv.width/cv.height));thumb.height=160}
     thumb.getContext('2d').drawImage(cv,0,0,thumb.width,thumb.height);
     updatePhotoTile(activeDay,thumb.toDataURL('image/jpeg',.8));
-    el('recipientFilename').textContent='Saved: '+file.name;status.textContent='';
+    el('recipientFilename').textContent='Saved: '+file.name;status.textContent='';setStudioPreview('saved',current.id,current.doors.length);
   }catch(error){await loadPhoto(current.id,activeDay);el('recipientFilename').textContent='Upload failed. Choose the photo again to retry.';throw error}finally{URL.revokeObjectURL(src);el('recipientPhoto').value=''}
 })};
 api().then(async data=>{
