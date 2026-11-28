@@ -65,3 +65,14 @@ body{background:radial-gradient(ellipse at 50% 15%,#23445b,#091a2b 68%);color:#f
 .book-object.is-closed .book-cover{min-height:0;height:100%}
 .book-cover:hover{transform:rotateY(-3deg)}
 @media(max-width:540px){.book-object.is-closed,.card-shell .book-object.is-closed{width:50%;max-width:none;min-height:310px;aspect-ratio:auto}.book-object.is-closed .book-cover{position:absolute;inset:0;padding:8%}.book-object.is-closed .cover-panel{gap:8px;padding:10px 5px}.book-object.is-closed .cover-title{font-size:clamp(20px,5vw,34px)}.book-object.is-closed .cover-kicker,.book-object.is-closed .cover-open{font-size:8px;letter-spacing:.08em}.book-object.is-closed .cover-caption{font-size:15px}.book-object.is-closed .corner{font-size:13px}.book-object.is-closed .tl,.book-object.is-closed .tr{top:13px}.book-object.is-closed .bl,.book-object.is-closed .br{bottom:13px}.book-object.is-closed .tl,.book-object.is-closed .bl{left:12px}.book-object.is-closed .tr,.book-object.is-closed .br{right:12px}}
+
+/* During a hardcover turn, reveal the left-hand board and endpaper as the spine moves. */
+.book-object.opening-cover > .book-spread,.book-object.closing-cover > .book-spread{background:transparent;border-color:transparent;box-shadow:none}
+.book-object.opening-cover > .book-spread > .left-leaf,.book-object.closing-cover > .book-spread > .left-leaf{opacity:var(--cover-reveal,1)}
+.book-object.opening-cover > .book-spread > .right-leaf,.book-object.closing-cover > .book-spread > .right-leaf{box-shadow:4px 5px 0 #cbb286,7px 8px 0 #18334b}
+.book-object.opening-cover > .book-spread:after,.book-object.closing-cover > .book-spread:after{opacity:var(--cover-reveal,1)}
+.page-cast-shadow.shadow-backward{inset:0 50% 0 0;transform-origin:right;background:linear-gradient(270deg,#38220e95,transparent)}
+.mesh-face{border-bottom:1px solid #b89b63aa}
+.mesh-content.book-cover .cover-panel{backdrop-filter:none;background:#08182de8}
+.book-spread:not(.is-turning) > .book-leaf{box-shadow:inset 0 -3px 4px #7a542420}
+@media(max-width:540px){.book-object.opening-cover,.book-object.closing-cover{filter:none}.book-object.is-closed,.card-shell .book-object.is-closed{width:50%}.book-shell{overflow:clip;overflow-clip-margin:16px}}
