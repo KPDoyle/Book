@@ -19,7 +19,7 @@ header:has(#adminHome:not([hidden])) nav{margin-left:auto}
 
 /* Account pages use the same illustrated world as the gift. */
 .accountLayout{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1fr);max-width:960px;margin:clamp(20px,4vw,60px) auto;padding:0;overflow:hidden;border:1px solid #aa936b;border-radius:14px;background:#fff9ed;box-shadow:0 18px 48px #06162966}
-.accountArt{background:linear-gradient(0deg,#14263933,transparent 55%),url('https://calendar-post-kevindoyle.vercel.app/carol.webp') center/cover;min-height:360px}
+.accountArt{background:linear-gradient(0deg,#14263933,transparent 55%),url('/carol.webp') center/cover;min-height:360px}
 .accountLayout .owner{width:100%;min-width:0;max-width:none;margin:0;padding:clamp(22px,4vw,48px);background:#fff9ed;box-shadow:none;font:400 16px/1.5 "DM Sans",system-ui,sans-serif}
 .accountLayout .owner h1{font:400 clamp(34px,4vw,48px)/1.05 "Instrument Serif",Georgia,serif;letter-spacing:-.02em}
 .accountLayout .owner form{gap:12px}.accountLayout .owner :is(input,button,.button){min-height:44px;max-width:100%}
@@ -109,3 +109,33 @@ header:has(#adminHome:not([hidden])) nav{margin-left:auto}
 #studioPreviewHeading[hidden]{display:none}
 #studioPreviewHeading h2{margin:0;color:inherit;font:normal clamp(26px,3vw,36px) Georgia,serif}
 #openStudioPreview{color:inherit;text-underline-offset:4px;padding:10px 0}
+
+
+.studioHeadingActions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.studioStepNumber{display:inline-grid;flex:0 0 24px;width:24px;height:24px;place-items:center;border:1px solid currentColor;border-radius:50%;font-size:12px}
+.stepProgress{margin:8px 2px;color:#d9e3ed;font-size:14px}
+#calendarEditStatus:not([hidden]){margin:8px 0;padding:8px 12px;border-left:3px solid #d4b477;color:#ffe2ac}
+#calendarStart{margin:16px 0 20px}
+#calendarStart h3{margin:0 0 10px;color:#ffe2ac}
+.calendarStartChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.calendarStartChoices button{display:grid;align-content:start;gap:6px;text-align:left;min-height:100px;padding:14px;background:#f2d59b;color:#183047;border:1px solid #d7bd88;border-radius:8px}
+.calendarStartChoices button strong{font-size:15px}
+.calendarStartChoices button small{font-size:13px;line-height:1.35}
+.calendarChoicePanel{margin:12px 0 18px;padding:14px;border:1px solid #708294;border-radius:8px;background:#0b1f331c}
+.calendarChoicePanel .choiceBack{margin-left:8px}
+@media(max-width:640px){.calendarStartChoices{grid-template-columns:1fr}.calendarStartChoices button{min-height:72px}}
+.anotherCalendar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px solid #708294}
+.anotherCalendar button{min-height:44px;padding:9px 14px;border-radius:6px;background:#f2d59b;color:#183047;font-weight:600}
+.anotherCalendar small{color:#d9e3ed;line-height:1.4}
+.templateDraftNotice,.windowHelp,.shareHelp{margin:.75rem 0 1rem;padding:.8rem 1rem;border:1px solid #8da0ad;border-radius:8px;background:#ffffff12;color:inherit;line-height:1.5}
+.templateDraftNotice p{margin:0 0 .65rem}
+.templateDraftNotice button{min-height:42px}
+.sharePreview{margin:1rem 0 1.25rem;padding:12px;border:1px solid #8da0ad;border-radius:10px;background:#0b1f331c}
+.sharePreviewHeader{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin:0 0 .65rem;color:#fff2d8}
+.sharePreviewHeader a{font-size:.92rem}
+#sharePreviewFrame{display:block;width:100%;height:min(78vh,820px);min-height:560px;border:1px solid #b89e6b;border-radius:8px;background:#0c203b}
+@media(max-width:680px){#sharePreviewFrame{height:72vh;min-height:520px}}
+#studioPreviewDescription{margin:.35rem 0 0;color:#d9e3ed;font:400 14px/1.45 "DM Sans",system-ui,sans-serif;max-width:46rem}
+#continueToShare{margin-top:16px;min-height:44px;padding:9px 14px;border-radius:6px;background:#f2d59b;color:#183047;font-weight:600}
+.book-brand{display:inline-block;font:400 clamp(28px,4vw,42px)/1.05 "Instrument Serif",Georgia,serif;color:#ffe2ac;letter-spacing:-.02em}
+.book-brand small{display:block;margin-top:.2rem;font:600 11px/1.2 "DM Sans",system-ui,sans-serif;letter-spacing:.18em;color:#f2d59b}
