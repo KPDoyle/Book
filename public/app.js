@@ -1,10 +1,21 @@
-const el=id=>document.getElementById(id),params=new URLSearchParams(location.hash.slice(1)),shareOrigin=location.origin,artUrl='https://calendar-post-kevindoyle.vercel.app';
+const el=id=>document.getElementById(id),params=new URLSearchParams(location.hash.slice(1)),shareOrigin=location.origin;
+if(params.has('admin') && params.get('admin')!=='session')location.replace('/owner.html');
 const recipient=params.get('calendar')||params.get('book'),role=params.has('admin')?'admin':'guest',headers={Authorization:'Bearer '+(recipient||(role==='admin'?'session':''))};
 const street=document.querySelector('.street'),defaultCalendarScene='Midnight library';
 const specialCovers={'Midnight library':'midnight','Botanical ivory':'botanical','Rose gold celebration':'rose','Ocean blue':'ocean'};
-function coverUrl(name){return specialCovers[name]?'/covers/'+specialCovers[name]+'.svg':artUrl+'/hd/'+themeImage(name)+'.webp'}
 function themeImage(name){return ({'Dickensian London':'carol','Victorian Christmas market':'market','Snowy coaching inn':'inn'})[name]||(name?'scenes/'+name.toLowerCase().replace(/[^a-z0-9]+/g,'-'):'carol')}
-function mediaUrl(media,thumb=false){return !media?'':media.scene?(specialCovers[media.scene]?coverUrl(media.scene):artUrl+'/'+themeImage(media.scene)+'.webp'):'https://media.giphy.com/media/'+encodeURIComponent(media.id)+(thumb?'/200w_s.gif':'/giphy.gif')}
+function coverUrl(name){
+  if(specialCovers[name])return '/covers/'+specialCovers[name]+'.svg';
+  const theme=themeImage(name);
+  // Prefer local HD copies; fall back to scenes/ and root aliases.
+  if(theme==='carol'||theme==='market'||theme==='inn')return '/hd/'+theme+'.webp';
+  return '/hd/'+theme.replace(/^scenes\//,'')+'.webp';
+}
+function mediaUrl(media,thumb=false){
+  if(!media)return '';
+  if(media.scene)return specialCovers[media.scene]?coverUrl(media.scene):('/'+themeImage(media.scene)+'.webp');
+  return 'https://media.giphy.com/media/'+encodeURIComponent(media.id)+(thumb?'/200w_s.gif':'/giphy.gif');
+}
 let studioCalendarId='',studioPreviewKind='sample',pageCount=6,state={},page=0,seq=0,photoUrl='',touchX=0;
 street.style.setProperty('--street','url("'+coverUrl(defaultCalendarScene)+'")');
 const scenes=['Cotswold Christmas','Alpine chalets','Paris at Christmas','Victorian drawing room','Moonlit sleigh ride','Northern lights cabin'];
@@ -107,12 +118,19 @@ async function showPage(n,animate=true){
  const front=source?.cloneNode(true),oldPhoto=front?photoUrl:'';
  if(front)photoUrl='';
  page=next;renderBook();const spread=el('bookSpread');if(!spread)return;
- if(front)playPageTurn(spread,front,forward,oldPhoto,{cover:previous===0});const request=seq,media=spread.querySelector('.page-media'),note=spread.querySelector('.page-note');if(!recipient&&!studioCalendarId){const img=node('img');img.src=artUrl+'/'+themeImage(scenes[(page-1)%scenes.length])+'.webp';img.alt='Illustrated scene';media.append(img);note.textContent='';return}
+ if(front)playPageTurn(spread,front,forward,oldPhoto,{cover:previous===0});const request=seq,media=spread.querySelector('.page-media'),note=spread.querySelector('.page-note');if(!recipient&&!studioCalendarId){const img=node('img');img.src='/'+themeImage(scenes[(page-1)%scenes.length])+'.webp';img.alt='Illustrated scene';media.append(img);note.textContent='';return}
  const q=new URLSearchParams({day:String(page)});if(role==='admin')q.set('id',studioCalendarId);
  try{const [card,photo]=await Promise.all([fetch('/api/recipients?'+q+'&card=1',{headers,cache:'no-store'}),fetch('/api/recipients?'+q,{headers,cache:'no-store'})]);if(!card.ok)throw Error('This page could not load. Try again.');const data=await card.json();if(request!==seq)return;const img=node('img');img.alt=data.media?.title||'Your personalised picture';if(photo.ok){const blob=await photo.blob();if(request!==seq)return;photoUrl=URL.createObjectURL(blob);img.src=photoUrl}else img.src=mediaUrl(data.media);img.onerror=()=>{if(request===seq)media.replaceChildren(node('p','','Picture unavailable.'))};media.replaceChildren(img);note.textContent=data.note||''}catch(e){if(request===seq)note.textContent=e.message}
 }
 document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.altKey||e.ctrlKey||e.metaKey)return;if(e.key==='ArrowRight'&&page<pageCount){e.preventDefault();showPage(page+1)}else if(e.key==='ArrowLeft'&&page>0){e.preventDefault();showPage(page-1)}});
 el('grid').addEventListener('touchstart',e=>{touchX=e.changedTouches[0].clientX},{passive:true});el('grid').addEventListener('touchend',e=>{const d=e.changedTouches[0].clientX-touchX;if(d< -45&&page<pageCount)showPage(page+1);else if(d>45&&page>0)showPage(page-1)},{passive:true});
 for(const id of ['recipientName','senderName','dedication'])el(id).addEventListener('input',()=>{if(page)showPage(page,false);else renderBook()});
-async function start(){if(role==='admin'){const r=await fetch('/api/owner?action=status',{cache:'no-store'});if(!r.ok)throw Error('Book studio is not configured.');const s=await r.json();if(!s.loggedIn){location.replace('/owner.html');return}el('adminHome').hidden=false;el('adminHome').onclick=()=>location.assign('/');el('studioLogout').hidden=false;el('studioLogout').onclick=async()=>{const r=await fetch('/api/owner?action=logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});if(r.ok)location.replace('/owner.html')}}else if(recipient){const r=await fetch('/api/recipients',{headers,cache:'no-store'});if(!r.ok)throw Error('This invitation is unavailable or has been deleted.');state=await r.json();pageCount=state.unlocked||6;street.style.setProperty('--street','url("'+(state.customBackgroundUrl||coverUrl(state.background))+'")');document.querySelector('.mast h1').textContent=state.recipientName?'A gift for '+state.recipientName:'A gift for you';if(state.preview){el('adminHome').hidden=false;el('adminHome').onclick=()=>location.assign('/#admin=session&edit='+encodeURIComponent(recipient.split('.')[0]))}}else{el('samplePicker').hidden=false;const p=document.querySelector('.mast p');p.hidden=false;p.textContent='Create a beautifully illustrated book or animated greeting card, filled with the things they love.'}renderBook()}
+function showGiftLetter(name,sender,message){
+  const has=Boolean(name||sender||message);
+  el('letter').hidden=!has;
+  el('toLine').textContent=name?'To '+name:'';
+  el('giftMessage').textContent=message||'';
+  el('fromLine').textContent=sender||'';
+}
+async function start(){if(role==='admin'){const r=await fetch('/api/owner?action=status',{cache:'no-store'});if(!r.ok)throw Error('Book studio is not configured.');const s=await r.json();if(!s.loggedIn){location.replace('/owner.html');return}el('adminHome').hidden=false;el('adminHome').onclick=()=>location.assign('/');el('studioLogout').hidden=false;el('studioLogout').onclick=async()=>{const r=await fetch('/api/owner?action=logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});if(r.ok)location.replace('/owner.html')}}else if(recipient){const r=await fetch('/api/recipients',{headers,cache:'no-store'});if(!r.ok)throw Error('This invitation is unavailable or has been deleted.');state=await r.json();pageCount=state.unlocked||6;street.style.setProperty('--street','url("'+(state.customBackgroundUrl||coverUrl(state.background))+'")');document.querySelector('.mast h1').textContent=state.recipientName?'A gift for '+state.recipientName:'A gift for you';showGiftLetter(state.recipientName,state.senderName,state.dedication);if(state.preview){el('adminHome').hidden=false;el('adminHome').onclick=()=>location.assign('/#admin=session&edit='+encodeURIComponent(recipient.split('.')[0]))}}else{el('samplePicker').hidden=false;const p=document.querySelector('.mast p');p.hidden=false;p.textContent='Create a beautifully illustrated book or animated greeting card, filled with the things they love.'}renderBook()}
 renderBook();start().catch(e=>{el('hint').hidden=false;el('hint').textContent=e.message;el('grid').hidden=true});
