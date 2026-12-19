@@ -7,6 +7,18 @@ import {backgrounds,calendarBackgrounds,backgroundGroups,rotationFor} from '../l
 import {accountSession} from '../lib/owner/session.js';
 const prefix='bookpost/books/';
 const pathFor=id=>prefix+id+'.json';
+const photoTypes={jpeg:{ext:'jpg',mime:'image/jpeg'},gif:{ext:'gif',mime:'image/gif'},webp:{ext:'webp',mime:'image/webp'}};
+const photoPrefix=id=>'bookpost/photos/'+id+'/';
+const photoPath=(id,day,type)=>photoPrefix(id)+day+'.'+type.ext;
+const validPhotoName=/^(\d{1,2})\.(jpg|gif|webp)$/;
+async function savedPhotoDays(c){
+  const {blobs}=await list({prefix:photoPrefix(c.id),limit:100});
+  return [...new Set(blobs.flatMap(blob=>{
+    const match=validPhotoName.exec(blob.pathname.slice(photoPrefix(c.id).length));
+    const day=match&&Number(match[1]);
+    return day&&day<=c.doors.length&&!c.doors[day-1].preferAnimation?[day]:[];
+  }))].sort((a,b)=>a-b);
+}
 const signature=(id,role)=>createHmac('sha256',process.env.CALENDAR_KEY).update('bookpost/'+role+'/'+id).digest('base64url');
 function backgroundUrl(c){
   return c.backgroundPath?'/api/recipients?background='+encodeURIComponent(c.id+'.'+signature(c.id,'background'))+'&v='+encodeURIComponent(c.version||''):'';
@@ -107,27 +119,38 @@ export default async function handler(req,res){
         const door=c.doors[day-1];
         if(req.query.card==='1')return res.json({topic:door.category,note:door.note||'',media:door.media,background:door.background||c.background});
         if(door.preferAnimation)return res.status(404).end();
-        const photo=await get('bookpost/photos/'+id+'/'+day+'.jpg',{access:'private',useCache:false});
-        if(photo?.statusCode!==200)return res.status(404).end();
-        res.setHeader('Content-Type','image/jpeg');return res.send(Buffer.from(await new Response(photo.stream).arrayBuffer()));
+        for(const type of Object.values(photoTypes)){
+          const photo=await get(photoPath(id,day,type),{access:'private',useCache:false});
+          if(photo?.statusCode===200&&photo.stream){res.setHeader('Content-Type',type.mime);return res.send(Buffer.from(await new Response(photo.stream).arrayBuffer()));}
+        }
+        return res.status(404).end();
       }
-      return res.json(admin?view(c):{unlocked,preview:test,recipientName:c.recipientName||'',senderName:c.senderName||'',dedication:c.dedication||'',background:c.background,backgrounds:rotationFor(c.background),customBackground:Boolean(c.backgroundPath),customBackgroundUrl:backgroundUrl(c)});
+      const filled=await savedPhotoDays(c);
+      return res.json(admin?{...view(c),filled}:{unlocked,preview:test,recipientName:c.recipientName||'',senderName:c.senderName||'',dedication:c.dedication||'',background:c.background,backgrounds:rotationFor(c.background),customBackground:Boolean(c.backgroundPath),customBackgroundUrl:backgroundUrl(c),filled});
     }
     if(!admin)return res.status(403).end();
     if(req.method==='POST'&&day&&c&&typeof req.body?.photo==='string'){
       if(req.body.version && req.body.version!==c.version)return res.status(409).send('Calendar changed. Reopen it before saving.');
       const bytes=Buffer.from(String(req.body?.photo||''),'base64');
-      if(bytes.length>2500000||bytes[0]!==255||bytes[1]!==216)throw bad('Choose a JPEG photo.');
-      await put('bookpost/photos/'+id+'/'+day+'.jpg',bytes,{access:'private',allowOverwrite:true,contentType:'image/jpeg'});
-      if(c.doors[day-1].preferAnimation){
-        const latest=await read(pathFor(id));
-        if(latest?.version!==c.version)return res.status(409).send('Calendar changed. Reopen it before saving.');
-        latest.doors[day-1].preferAnimation=false;
-        latest.version=randomBytes(12).toString('hex');
-        await put(pathFor(id),JSON.stringify(latest),{access:'private',allowOverwrite:true,contentType:'application/json'});
-        return res.json({saved:true,version:latest.version});
-      }
-      return res.json({saved:true});
+      const mime=String(req.body?.photoType||'image/jpeg');
+      const type=Object.values(photoTypes).find(t=>t.mime===mime);
+      const valid=type?.ext==='jpg'?bytes[0]===255&&bytes[1]===216:
+        type?.ext==='gif'?['GIF87a','GIF89a'].includes(bytes.subarray(0,6).toString()):
+        type?.ext==='webp'?bytes.subarray(0,4).toString()==='RIFF'&&bytes.subarray(8,12).toString()==='WEBP':false;
+      // Base64 expands the payload; keep the JSON request below the function's transport limit.
+      if(!type||!valid||bytes.length>3000000)throw bad('Choose a JPEG, GIF or WebP image under 3 MB.');
+      const latest=await read(pathFor(id));
+      if(latest?.version!==c.version)return res.status(409).send('Book changed. Reopen it before saving.');
+      const path=photoPath(id,day,type);
+      // Upload the replacement first so an unsuccessful upload cannot remove the old picture.
+      await put(path,bytes,{access:'private',allowOverwrite:true,contentType:type.mime});
+      const stale=(await list({prefix:photoPrefix(id)+day+'.',limit:10})).blobs.filter(photo=>photo.pathname!==path);
+      if(stale.length)await del(stale.map(photo=>photo.url));
+      latest.doors[day-1].preferAnimation=false;
+      latest.doors[day-1].custom=true;
+      latest.version=randomBytes(12).toString('hex');
+      await put(pathFor(id),JSON.stringify(latest),{access:'private',allowOverwrite:true,contentType:'application/json'});
+      return res.json({saved:true,version:latest.version});
     }
     if(req.method!=='POST')return res.status(405).end();
     const input=req.body||{};
@@ -138,20 +161,37 @@ export default async function handler(req,res){
       if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254)throw bad('Enter a valid email.');
       const background=input.background===c.background?c.background:requireChoice(input.background,backgrounds);
       const cloneId=randomBytes(16).toString('hex');
+      const interests=(input.interests==null)?[...(c.interests||[])]:Array.isArray(input.interests)&&!input.interests.length?[]:categories(input.interests);
+      const doors=structuredClone(c.doors);
+      if(JSON.stringify(interests)!==JSON.stringify(c.interests||[])){
+        const filled=new Set(await savedPhotoDays(c)),indexes=[];
+        for(let i=0;i<doors.length;i++){
+          const old=doors[i],category=interests.length?interests[i%interests.length]:'Christmas';
+          if(old.custom||filled.has(i+1))continue;
+          if(!interests.length){
+            const scene=backgrounds[i%backgrounds.length];
+            doors[i]={...old,category,background:'',custom:false,media:{id:'scene:'+scene,scene,title:scene,matchType:'festive'}};
+          }else{
+            doors[i]={...old,category,background:'',custom:false};
+            indexes.push(i);
+          }
+        }
+        await populate(doors,indexes);
+      }
       const clone={
-        id:cloneId,email,interests:[...(c.interests||[])],background,backgroundPath:'',
-        doors:structuredClone(c.doors),
+        id:cloneId,email,interests,background,backgroundPath:'',
+        doors,
         recipientName:personalText(input.recipientName,60),
         senderName:personalText(input.senderName,60),
         dedication:personalText(input.dedication,400),
         organiser:session.account.email,version:randomBytes(12).toString('hex')
       };
       const copied=[];
-      async function copyImage(from,to){
+      async function copyImage(from,to,mime='image/jpeg'){
         const image=await get(from,{access:'private',useCache:false});
         if(image?.statusCode!==200||!image.stream)throw Object.assign(new Error('A template image could not be copied. Reopen the template and retry.'),{status:409});
         const bytes=Buffer.from(await new Response(image.stream).arrayBuffer());
-        await put(to,bytes,{access:'private',allowOverwrite:false,contentType:'image/jpeg',cacheControlMaxAge:60});
+        await put(to,bytes,{access:'private',allowOverwrite:false,contentType:mime,cacheControlMaxAge:60});
         copied.push(to);
       }
       try{
@@ -159,16 +199,16 @@ export default async function handler(req,res){
           clone.backgroundPath='bookpost/backgrounds/'+cloneId+'/'+randomBytes(12).toString('hex')+'.jpg';
           await copyImage(c.backgroundPath,clone.backgroundPath);
         }
-        const photoPrefix='bookpost/photos/'+id+'/';
-        const photos=await list({prefix:photoPrefix,limit:100});
+        const photos=await list({prefix:photoPrefix(id),limit:100});
         const toCopy=photos.blobs.flatMap(photo=>{
-          const name=photo.pathname.slice(photoPrefix.length);
-          const match=/^(\d{1,2})\.jpg$/.exec(name);
+          const name=photo.pathname.slice(photoPrefix(id).length);
+          const match=validPhotoName.exec(name);
           const page=match&&Number(match[1]);
-          return !page||page>clone.doors.length||clone.doors[page-1].preferAnimation?[]:[{from:photo.pathname,to:'bookpost/photos/'+cloneId+'/'+name}];
+          const type=match&&Object.values(photoTypes).find(t=>t.ext===match[2]);
+          return !page||!type||page>clone.doors.length||clone.doors[page-1].preferAnimation?[]:[{from:photo.pathname,to:photoPrefix(cloneId)+name,mime:type.mime}];
         });
         for(let i=0;i<toCopy.length;i+=4){
-          const outcomes=await Promise.allSettled(toCopy.slice(i,i+4).map(({from,to})=>copyImage(from,to)));
+          const outcomes=await Promise.allSettled(toCopy.slice(i,i+4).map(({from,to,mime})=>copyImage(from,to,mime)));
           const failure=outcomes.find(result=>result.status==='rejected');
           if(failure)throw failure.reason;
         }
@@ -227,12 +267,13 @@ export default async function handler(req,res){
       if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254)throw bad('Enter a valid email.');
       const interests=(input.interests==null || (Array.isArray(input.interests)&&!input.interests.length))?[]:categories(input.interests),background=requireChoice(input.background,backgrounds);
       const indexes=[];
+      const filled=c?new Set(await savedPhotoDays(c)):new Set();
       const pageCount=c?.doors.length??Number(input.pageCount??6);
       if(!Number.isInteger(pageCount)||pageCount<1||pageCount>25)throw bad('Choose between 1 and 25 pages.');
       const doors=Array.from({length:pageCount},(_,i)=>{
         const old=c?.doors[i],category=interests.length?interests[i%interests.length]:'Christmas';
         // Saving only recipient details or style must not replace the copied/saved pages.
-        if(old&&JSON.stringify(interests)===JSON.stringify(c.interests||[]))return old;
+        if(old&&(old.custom||filled.has(i+1)||JSON.stringify(interests)===JSON.stringify(c.interests||[])))return old;
         if(!interests.length && !old?.custom){
           const scene=backgrounds[i%backgrounds.length];
           return {category,background:'',note:old?.note||'',custom:false,media:{id:'scene:'+scene,scene,title:scene,matchType:'festive'}};
