@@ -7,7 +7,7 @@ import { check, clientIp } from '../lib/owner/ratelimit.js';
 import { startAuthorization, senderStatus, disconnectSender } from '../lib/owner/graph.js';
 import { sendResetEmail, sendTestEmail } from '../lib/owner/mail.js';
 
-const RESET_MESSAGE = 'If that email has a calendar account, a reset link is on its way. It expires in 30 minutes.';
+const RESET_MESSAGE = 'If that email has a Book Post account, a reset link is on its way. It expires in 30 minutes.';
 const LOGIN_FAILED = 'Email or password is incorrect.';
 
 function tooMany(res, result) {
