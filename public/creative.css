@@ -1,0 +1,27 @@
+#studio .creative-entry{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:12px 0 20px;padding:16px 18px;border:1px solid #b79a65;border-radius:8px;background:linear-gradient(115deg,#223f57,#1a324a)}
+.creative-entry strong{font:24px Georgia,serif;color:#ffe3ab}.creative-entry p{margin:4px 0 0;font-size:14px;color:#e0e9ef}
+#studio #creativeOpen{white-space:nowrap}#creativeDialog{width:min(920px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain;text-align:left;background:#142f49;color:#f8edd7;border:1px solid #b79a65;border-radius:12px;padding:clamp(16px,3vw,30px);box-shadow:0 20px 100px #0009;animation:none}
+#creativeDialog:before{display:none}#creativeDialog::backdrop{background:#071528d9}#creativeDialog .creative-header{display:flex;justify-content:space-between;align-items:start;gap:14px;border-bottom:1px solid #a8894a66;padding-bottom:15px}
+#creativeDialog h2{font:normal clamp(28px,5vw,40px)/1.1 Georgia,serif;color:#ffe3ab;margin:3px 0}#creativeDialog h3{font:normal 26px Georgia,serif;color:#ffe3ab;margin:14px 0 6px}
+.creative-kicker{font:600 10px/1.5 system-ui;letter-spacing:.16em;margin:0;color:#ecd2a0}.creative-intro{color:#dce7ef;margin:16px 0}
+#creativeDialog label{display:grid;gap:5px;font:600 14px/1.4 system-ui;color:#f6e6c8}
+#creativeDialog textarea,#creativeDialog select{width:100%;min-width:0;padding:10px;border:1px solid #bda57b;border-radius:5px;color:#172b3a;background:#fffaf0;font:16px/1.4 system-ui;resize:vertical}
+.creative-settings{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}.creative-checks,.creative-actions{display:flex;gap:10px 18px;flex-wrap:wrap;align-items:center}
+#creativeDialog .creative-checks label,#creativeDialog .creative-accept{display:flex;align-items:center;gap:8px;font-weight:500}
+#creativeDialog input[type=checkbox]{accent-color:#eac58a;width:18px;height:18px;flex-shrink:0}
+#creativeDialog button{min-height:44px;padding:10px 16px;border-radius:5px;border:1px solid #d9b876;background:#f4d79d;color:#183047;font:600 14px system-ui;cursor:pointer}
+#creativeDialog button:disabled{opacity:.5;cursor:not-allowed}
+#creativeDialog #creativeClose{background:transparent;color:#ffe1a4;font-size:26px;line-height:1;padding:4px 12px;min-width:44px}
+#creativeDialog #creativeStop,#creativeDialog .creative-secondary{background:transparent;color:#ffe3ab}
+#creativeDialog :focus-visible{outline:3px solid #ffcf6d;outline-offset:3px}
+.creative-privacy{font-size:12px;color:#bccbd8;line-height:1.5}.creative-actions{margin:10px 0}.creative-controls{border:1px solid #647d95;border-radius:8px;padding:15px}
+#creativeStatus{font-size:14px;color:#ffe3ab;min-height:1.4em;margin:12px 0}
+#creativeDirection{font-size:13px;color:#d7e3ef;margin:6px 0 12px}
+#creativeCards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:14px}
+.creative-card{min-width:0;display:flex;flex-direction:column;gap:10px;padding:12px;border:1px solid #70839a;border-radius:8px;background:#203d56}
+.creative-card h4{margin:0;color:#ffe3ab;font:22px Georgia,serif}.creative-card .creative-image{width:100%;aspect-ratio:1;background:#0c233a;border-radius:5px;display:flex;align-items:center;justify-content:center;overflow:hidden;text-align:center;font-size:13px;color:#bbcbd9}
+.creative-card[data-cover=true] .creative-image{aspect-ratio:3/2}
+#creativeDialog .creative-card img{width:100%;height:100%;max-height:none;object-fit:contain;border:0;margin:0;box-shadow:none}
+.creative-card details{font-size:13px;color:#dbe5ee}.creative-card summary{cursor:pointer;margin-bottom:8px}.creative-card .creative-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.creative-save{position:sticky;bottom:-1px;display:flex;gap:12px;align-items:center;justify-content:space-between;background:#142f49;border-top:1px solid #a8894a66;margin-top:16px;padding:14px 0 0;z-index:1;font-size:14px}
+@media(max-width:540px){#studio .creative-entry{display:block}#studio #creativeOpen{margin-top:12px;width:100%}.creative-settings{grid-template-columns:1fr}#creativeDialog{padding:14px}.creative-save{flex-wrap:wrap}.creative-save button{width:100%}}
