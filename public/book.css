@@ -79,3 +79,24 @@ body{background:radial-gradient(ellipse at 50% 15%,#23445b,#091a2b 68%);color:#f
 
 /* Keep page count below sender on both desktop and mobile. */
 #recipientForm label:has(#senderName),#recipientForm label:has(#pageCount){grid-column:1/-1}
+
+/* Book studio welcome and template selection. */
+#studio .studioHeadingActions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#studio #backToBookOptions,#studio .choiceBack,#studio #changeTemplate{background:transparent;color:#f7dfaa;border:1px solid #a88e64}
+#bookStart{margin:clamp(22px,3vw,36px) 0 14px}
+#bookStart h3{font:600 18px/1.35 var(--ui);color:#ffe2ac;margin:0 0 14px}
+.bookStartChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#studio .bookStartChoices button{display:grid;align-content:start;gap:8px;text-align:left;min-height:112px;padding:16px 18px;border:1px solid #d7bd88;border-radius:6px;background:#f2d59b;color:#183047;transition:background .2s,box-shadow .2s}
+#studio .bookStartChoices button:hover{background:#ffe2ad;box-shadow:0 6px 18px #06192b40}
+#studio .bookStartChoices strong{font-size:16px;line-height:1.3}
+#studio .bookStartChoices small{font:500 14px/1.5 var(--ui);letter-spacing:normal;color:#645038}
+#studio .bookChoicePanel{margin:22px 0 12px;padding:16px;border:1px solid #708294;border-radius:8px}
+.bookChoicePanel p{margin:0 0 14px}
+.bookChoicePanel label{margin-bottom:12px}
+.bookChoiceActions{display:flex;gap:10px;flex-wrap:wrap}
+#studio button:disabled{opacity:.55;cursor:not-allowed}
+#studio button:focus-visible,#studio select:focus-visible{outline:3px solid #ffda8b;outline-offset:3px}
+#studio .templateDraftNotice{padding:14px 16px;border:1px solid #b79b64;border-radius:8px;background:#f2d59b12;margin:16px 0;color:#ffe4b4}
+.templateDraftNotice p{margin:0 0 10px}
+#studioPreviewHeading[hidden],.street-scroll[hidden]{display:none!important}
+@media(max-width:720px){.bookStartChoices{grid-template-columns:1fr}#studio .bookStartChoices button{min-height:80px;padding:14px 16px}.bookChoiceActions>*{flex:1 1 130px}}
