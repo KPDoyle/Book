@@ -27,7 +27,7 @@ fetch('/api/owner?action=status',{credentials:'same-origin'}).then(r=>r.ok?r.jso
   if(warn)studio.prepend(note);else el('accountSettings').append(note);
 }).catch(()=>{});
 let current=null,busy=false,activeDay=1,pendingBackgroundFile=null,pendingBackgroundUrl='';
-let creatingCalendar=false,templateSource=null,clearTemplateCover=false;
+let creatingCalendar=false,templateSource=null,clearTemplateCover=false,clearSavedCover=false,sharePreviewLink='';
 function clearPendingBackground(){
   pendingBackgroundFile=null;
   if(pendingBackgroundUrl)URL.revokeObjectURL(pendingBackgroundUrl);
@@ -36,23 +36,44 @@ function clearPendingBackground(){
 function updatePreviewContext(){
   const drafting=!current && (creatingCalendar || (calendarBaseline && calendarChanged()));
   const kind=(current||templateSource)?'saved':drafting?'draft':'sample';
+  // The full recipient canvas is shown only at Preview & Share, as in Calendar Post.
   setStudioPreview(kind,current?.id||templateSource?.id||'',Number(el('pageCount').value));
   el('studioPreviewTitle').textContent='Book Preview';
 }
-el('recipientForm').addEventListener('input',updatePreviewContext);
-el('recipientForm').addEventListener('change',updatePreviewContext);
+el('recipientForm').addEventListener('input',()=>{updatePreviewContext();updateBookEditStatus()});
+el('recipientForm').addEventListener('change',()=>{updatePreviewContext();updateBookEditStatus()});
 let activeSection='recipientForm';
 const sectionButtons=Array.from(el('studioSections').querySelectorAll('button'));
 function showSection(id){
+  if(id!=='recipientForm'&&!current)id='recipientForm';
   activeSection=id;
+  const labels={recipientForm:'Recipient & style',windowSection:'Pages',shareSection:'Preview & share'};
+  const index=sectionButtons.findIndex(button=>button.dataset.section===id);
+  el('stepProgress').hidden=false;
+  el('stepProgress').textContent='Step '+(index+1)+' of 3 · '+labels[id];
   for(const button of sectionButtons){
     const selected=button.dataset.section===id;
     el(button.dataset.section).hidden=!selected;
+    button.disabled=!current&&button.dataset.section!=='recipientForm';
     if(selected)button.setAttribute('aria-current','step');
     else button.removeAttribute('aria-current');
   }
+  if(id==='shareSection'&&sharePreviewLink&&el('sharePreviewFrame').getAttribute('src')!==sharePreviewLink)el('sharePreviewFrame').src=sharePreviewLink;
 }
-for(const button of sectionButtons)button.onclick=()=>showSection(button.dataset.section);
+function navigateTo(id){
+  if(id===activeSection)return;
+  if(current&&(calendarChanged()||clearSavedCover||pendingBackgroundFile)){
+    status.textContent='Save your book details before moving to another step.';
+    showSection('recipientForm');requestAnimationFrame(()=>el('build').focus());return;
+  }
+  if(drafts.size){
+    status.textContent='Save your changed page notes before moving to another step.';
+    showSection('windowSection');el('editDay').value=String([...drafts.keys()].sort((a,b)=>a-b)[0]);door();requestAnimationFrame(()=>el('saveNote').focus());return;
+  }
+  status.textContent='';showSection(id);
+}
+for(const button of sectionButtons)button.onclick=()=>navigateTo(button.dataset.section);
+el('continueToShare').onclick=()=>{navigateTo('shareSection');if(activeSection==='shareSection')requestAnimationFrame(()=>el('inviteHeading').focus())};
 const drafts=new Map();
 const windowFields=['dayNote'];
 const calendarFields=['recipientEmail','categories','calBg','recipientName','senderName','dedication','pageCount'];
@@ -72,7 +93,12 @@ function updateDraftStatus(){
   el('draftStatus').textContent=drafts.size?'Unsaved pages: '+[...drafts.keys()].sort((a,b)=>a-b).join(', ')+'. Select a page and use Save note.':'';
 }
 el('doorForm').addEventListener('input',event=>{if(windowFields.includes(event.target.id))trackWindow()});
-function hasEdits(){return drafts.size>0||Boolean(pendingBackgroundFile||clearTemplateCover)||(calendarBaseline&&calendarChanged())}
+function updateBookEditStatus(){
+  const dirty=Boolean(current&&(calendarChanged()||clearSavedCover||pendingBackgroundFile));
+  el('bookEditStatus').hidden=!dirty;
+  el('bookEditStatus').textContent=dirty?'Unsaved book details. Save them before moving to another step.':'';
+}
+function hasEdits(){return drafts.size>0||Boolean(pendingBackgroundFile||clearTemplateCover||clearSavedCover)||(calendarBaseline&&calendarChanged())}
 window.addEventListener('beforeunload',event=>{if(hasEdits()){event.preventDefault();event.returnValue=''}});
 
 async function api(id,options={},day,extra={}){
@@ -117,18 +143,25 @@ function previewArt(){
   if(!selected)return;
   const theme=themeImage(selected);
   const templateCover=templateSource?.customBackground&&selected===templateSource.background&&!clearTemplateCover;
-  const custom=Boolean(pendingBackgroundUrl||current?.customBackground||templateCover);
-  const imageUrl=pendingBackgroundUrl||(current?.customBackground&&current.customBackgroundUrl)||(templateCover&&templateSource.customBackgroundUrl)||coverUrl(selected);
+  const savedCover=current?.customBackground&&!clearSavedCover;
+  const custom=Boolean(pendingBackgroundUrl||savedCover||templateCover);
+  const imageUrl=pendingBackgroundUrl||(savedCover&&current.customBackgroundUrl)||(templateCover&&templateSource.customBackgroundUrl)||coverUrl(selected);
   street.style.setProperty('--street','url("'+imageUrl+'")');
   street.dataset.theme=custom?'custom':theme;
   el('calendarArt').src=imageUrl;
   el('calendarArt').alt=custom?'Your uploaded background':selected;
-  if(!current){
+  if(current){
+    el('clearCustomBackground').hidden=!(pendingBackgroundFile||savedCover);
+    if(!pendingBackgroundFile)el('customBackgroundStatus').textContent=savedCover?'Your uploaded background is being used.':clearSavedCover?'Save book changes to use the selected cover.':'';
+  }else{
     el('clearCustomBackground').hidden=!(pendingBackgroundFile||templateCover);
     el('customBackgroundStatus').textContent=pendingBackgroundFile?'Your image will be uploaded when you create the book.':templateCover?'The template’s uploaded cover will be copied.':'';
   }
 }
-el('calBg').addEventListener('change',previewArt);
+el('calBg').addEventListener('change',()=>{
+  if(current?.customBackground)clearSavedCover=el('calBg').value!==current.background;
+  previewArt();updateBookEditStatus();
+});
 el('animationMode').onclick=()=>{
   clearChoices();
   el('animationMode').setAttribute('aria-expanded','true');
@@ -165,7 +198,7 @@ async function loadPhoto(id,day){
   preview.src=mediaUrl(door.media);
   preview.hidden=false;
   const caption=el('recipientFilename');
-  if(door.preferAnimation){caption.textContent='';return}
+  if(door.preferAnimation||(Array.isArray(current.filled)&&!current.filled.includes(day))){caption.textContent='';return}
   caption.textContent='Checking for a saved photo…';
   try{
     const response=await fetch('/api/recipients?id='+encodeURIComponent(id)+'&day='+day,{headers,cache:'no-store'});
@@ -193,8 +226,31 @@ function door(){
   if(drafts.has(activeDay))applyValues(windowFields,drafts.get(activeDay));
   previewArt();
 }
-const doorPhotos=new Map();
+const doorPhotos=new Map(),checkedGridPhotos=new Set();
+let gridRevision=0;
+async function loadGridPhotos(){
+  if(!current||!el('matches').open)return;
+  const revision=++gridRevision,id=current.id;
+  const days=current.doors.map((d,i)=>i+1).filter(day=>!current.doors[day-1].preferAnimation&&(!Array.isArray(current.filled)||current.filled.includes(day))&&!doorPhotos.has(day)&&!checkedGridPhotos.has(day));
+  async function worker(){
+    while(days.length&&revision===gridRevision&&el('matches').open){
+      const day=days.shift();
+      try{
+        const response=await fetch('/api/recipients?id='+encodeURIComponent(id)+'&day='+day,{headers,cache:'no-store'});
+        if(revision!==gridRevision)return;
+        if(response.status===404){checkedGridPhotos.add(day);continue}
+        if(!response.ok)continue;
+        const blob=await response.blob();
+        if(revision===gridRevision&&!doorPhotos.has(day))updatePhotoTile(day,URL.createObjectURL(blob));
+      }catch{/* Leave the artwork in place; retry on reopening. */}
+    }
+  }
+  await Promise.all(Array.from({length:Math.min(4,days.length)},worker));
+}
+el('matches').addEventListener('toggle',()=>{if(el('matches').open)loadGridPhotos();else gridRevision++});
 function updatePhotoTile(day,src){
+  const previous=doorPhotos.get(day);
+  if(previous!==src&&previous?.startsWith('blob:'))URL.revokeObjectURL(previous);
   doorPhotos.set(day,src);
   for(const tile of [el('door-'+day),el('matchGrid').children[day-1]]){
     if(!tile)continue;
@@ -203,8 +259,11 @@ function updatePhotoTile(day,src){
   }
 }
 function display(c){
-  if(studioCalendarId!==(c?.id||'')){
-    photoRequest++;showPhoto(null);doorPhotos.clear();
+  gridRevision++;
+  if(current?.id!==(c?.id||undefined)){
+    photoRequest++;showPhoto(null);
+    for(const url of doorPhotos.values())if(url.startsWith('blob:'))URL.revokeObjectURL(url);
+    doorPhotos.clear();checkedGridPhotos.clear();
     document.querySelectorAll('.street .door').forEach(tile=>tile.style.removeProperty('--uploaded-photo'));
   }
   const backgroundsMenu=el('calBg');
@@ -220,29 +279,37 @@ function display(c){
   el('clearCustomBackground').hidden=!c?.customBackground;
   el('customBackgroundStatus').textContent=c?.customBackground?'Your uploaded background is being used.':'';
   el('openStudioPreview').hidden=!c;
-  current=c;templateSource=null;clearTemplateCover=false;el('templateDraftNotice').hidden=true;el('categories').disabled=false;el('pageCount').value=String(c?.doors.length||6);el('pageCount').disabled=!!c;el('editDay').replaceChildren(...Array.from({length:c?.doors.length||6},(_,i)=>new Option('Page '+(i+1),String(i+1))));el('editDay').value=String(Math.min(activeDay,c?.doors.length||6));el('recipientEmail').value=c?.email||'';el('categories').value=formatInterests(c?.interests||[]);
+  current=c;templateSource=null;clearTemplateCover=false;clearSavedCover=false;sharePreviewLink='';el('sharePreviewFrame').removeAttribute('src');el('templateDraftNotice').hidden=true;el('categories').disabled=false;el('pageCount').value=String(c?.doors.length||6);el('pageCount').disabled=!!c;el('editDay').replaceChildren(...Array.from({length:c?.doors.length||6},(_,i)=>new Option('Page '+(i+1),String(i+1))));el('editDay').value=String(Math.min(activeDay,c?.doors.length||6));el('recipientEmail').value=c?.email||'';el('categories').value=formatInterests(c?.interests||[]);
   backgroundsMenu.value=defaultCalendarScene;
-  el('studioSections').hidden=!c;
+  el('studioSections').hidden=false;
   showSection(c?activeSection:'recipientForm');
   el('delivery').hidden=!c;el('library').value=c?.id||'';
   el('build').textContent=c?'Save book changes':'Create book or card';
-  if(!c){calendarBaseline=JSON.stringify(values(calendarFields));updatePreviewContext();previewArt();return;}
+  if(!c){calendarBaseline=JSON.stringify(values(calendarFields));updatePreviewContext();updateBookEditStatus();previewArt();return;}
   el('calBg').value=c.background;
   updatePreviewContext();
-  calendarBaseline=JSON.stringify(values(calendarFields));
+  calendarBaseline=JSON.stringify(values(calendarFields));updateBookEditStatus();
+  el('overviewSummary').textContent=c.doors.length===1?'View page':'View all '+c.doors.length+' pages';
   el('matchGrid').replaceChildren(...c.doors.map((d,i)=>{
     const tile=document.createElement('button');tile.type='button';tile.className='matchTile';
-    const image=new Image();image.loading='lazy';image.alt='';image.src=mediaUrl(d.media,true);
-    const name=document.createElement('span');name.textContent='Page '+(i+1)+' · '+d.category;
+    const personalNote=String(d.note||'').trim(),topic=String(d.category||'').trim()||'Illustration';
+    const snippet=personalNote?(personalNote.length>100?personalNote.slice(0,99).trimEnd()+'…':personalNote):topic;
+    const image=new Image();image.loading='lazy';image.alt=snippet;image.src=mediaUrl(d.media,true);
+    const name=document.createElement('span');name.textContent='Page '+(i+1)+' · '+snippet;
     tile.append(image,name);
-    if(d.media.matchType){const label=document.createElement('small');label.textContent=({full:'Full interest match',related:'Related interest',festive:'Christmas artwork'})[d.media.matchType];tile.append(label)}
-    if(d.media.matched?.length){const tags=document.createElement('small');tags.textContent='Matched: '+d.media.matched.join(', ');tile.append(tags)}
+    if(!personalNote){
+      if(d.media?.matchType){const label=document.createElement('small');label.textContent=({full:'Full interest match',related:'Related interest',festive:'Illustrated artwork'})[d.media.matchType];tile.append(label)}
+      if(d.media?.matched?.length){const tags=document.createElement('small');tags.textContent='Matched: '+d.media.matched.join(', ');tile.append(tags)}
+    }
     tile.onclick=()=>{el('editDay').value=String(i+1);door();el('matches').open=false;el('editDay').focus()};
     return tile;
   }));
   for(const [day,src] of doorPhotos)updatePhotoTile(day,src);
+  loadGridPhotos();
   const url=shareOrigin+'/#book='+c.invite;
   el('inviteUrl').value=url;el('previewInvite').href='/#book='+c.test+'&preview=1';
+  sharePreviewLink='/#book='+c.test+'&preview=1&embed=1&v='+encodeURIComponent(c.version);
+  if(activeSection==='shareSection')el('sharePreviewFrame').src=sharePreviewLink;
   el('openStudioPreview').href=el('previewInvite').href;
   el('previewInvite').target='_blank';el('previewInvite').rel='noopener';
   el('mailInvite').href='mailto:'+encodeURIComponent(c.email)+'?subject='+encodeURIComponent('A personal Book Post gift for you')+'&body='+encodeURIComponent('A little book of surprises, made especially for you.\n\n'+url);
@@ -281,6 +348,7 @@ function showChoices(panel=''){
   el('delivery').hidden=true;
   el('deleteCalendar').hidden=true;
   el('studioSections').hidden=true;
+  el('stepProgress').hidden=true;el('bookEditStatus').hidden=true;
   el('studioPreviewHeading').hidden=true;
   previewScene.hidden=true;
   status.textContent='';
@@ -289,8 +357,9 @@ function showChoices(panel=''){
 function showEditor(){
   el('backToBookOptions').hidden=false;
   el('bookStart').hidden=el('openBookPanel').hidden=el('templateBookPanel').hidden=true;
-  el('studioPreviewHeading').hidden=false;
-  previewScene.hidden=false;
+  el('studioSections').hidden=false;
+  el('studioPreviewHeading').hidden=true;
+  previewScene.hidden=true;
 }
 function resetDraft(){
   clearPendingBackground();
@@ -311,6 +380,8 @@ el('startOpenBook').onclick=()=>{el('library').value='';showChoices('open');el('
 el('startFromTemplate').onclick=()=>{el('templateLibrary').value='';showChoices('template');el('templateLibrary').focus()};
 document.querySelectorAll('.choiceBack').forEach(button=>button.onclick=()=>{showChoices();el('bookStartTitle').focus()});
 el('changeTemplate').onclick=()=>goToChoices('template');
+el('cancelTemplate').onclick=()=>goToChoices();
+el('createAnotherBook').onclick=()=>goToChoices();
 el('library').onchange=el('templateLibrary').onchange=refreshChoices;
 async function open(id){
   if(!id)return;
@@ -325,7 +396,7 @@ el('duplicateTemplate').onclick=()=>work(async()=>{
   const source=await api(id);
   resetDraft();creatingCalendar=true;templateSource=source;
   el('recipientEmail').value=el('recipientName').value=el('senderName').value=el('dedication').value='';
-  el('categories').value=formatInterests(source.interests||[]);el('categories').disabled=true;
+  el('categories').value=formatInterests(source.interests||[]);el('categories').disabled=false;
   el('pageCount').value=String(source.doors.length);el('pageCount').disabled=true;
   const menu=el('calBg');
   if(!Array.from(menu.options).some(o=>o.value===source.background)){
@@ -367,35 +438,42 @@ async function uploadCustomBackground(file){
 }
 el('customBackgroundFile').onchange=event=>{
   const file=event.target.files?.[0];if(!file)return;
+  clearSavedCover=false;clearTemplateCover=false;
   pendingBackgroundFile=file;
   if(pendingBackgroundUrl)URL.revokeObjectURL(pendingBackgroundUrl);
   pendingBackgroundUrl=URL.createObjectURL(file);
   previewArt();
   el('customBackgroundStatus').textContent=current?'Uploading your background…':'Your image will upload when you create the book.';
   if(current)work(async()=>{
+    const pendingDetails=calendarChanged()?values(calendarFields):null;
     const saved=await uploadCustomBackground(file);
-    pendingBackgroundFile=null;URL.revokeObjectURL(pendingBackgroundUrl);pendingBackgroundUrl='';
-    display(saved);el('customBackgroundStatus').textContent='Your uploaded background is being used.';
+    clearPendingBackground();display(saved);
+    if(pendingDetails)applyValues(calendarFields,pendingDetails);
+    previewArt();updateBookEditStatus();
   });
 };
 el('clearCustomBackground').onclick=()=>work(async()=>{
-  if(!current){clearPendingBackground();if(templateSource)clearTemplateCover=true;previewArt();status.textContent='Using the selected cover.';return}
-  const saved=await api(current.id,post({clearCustomBackground:true,version:current.version}),undefined,{background:'1'});
-  display(saved);status.textContent='Using the selected background scene.';
+  clearPendingBackground();
+  if(!current){if(templateSource)clearTemplateCover=true;previewArt();status.textContent='Using the selected cover.';return}
+  clearSavedCover=true;previewArt();updateBookEditStatus();status.textContent='Save your book changes to use the selected cover.';
 });
 el('recipientForm').onsubmit=e=>{e.preventDefault();work(async()=>{
   status.textContent=templateSource?'Copying the template pages and artwork…':'Finding content and preparing the book…';
   const data={recipientName:el('recipientName').value,senderName:el('senderName').value,dedication:el('dedication').value,email:el('recipientEmail').value,interests:parseInterests(el('categories').value),background:el('calBg').value,version:current?.version,pageCount:Number(el('pageCount').value)};
   const creating=!current;
-  const saved=templateSource?await api(templateSource.id,post({...data,version:templateSource.version,clearCustomBackground:clearTemplateCover||Boolean(pendingBackgroundFile)}),undefined,{clone:'1'}):await api(current?.id,post(data));
+  const shouldClear=Boolean(current?.customBackground&&clearSavedCover&&!pendingBackgroundFile);
+  let saved=templateSource?await api(templateSource.id,post({...data,version:templateSource.version,clearCustomBackground:clearTemplateCover||Boolean(pendingBackgroundFile)}),undefined,{clone:'1'}):await api(current?.id,post(data));
   display(saved);
-  if(creating){showSection('windowSection');requestAnimationFrame(()=>el('editDay').focus())}
+  if(shouldClear&&saved.customBackground){
+    try{saved=await api(saved.id,post({clearCustomBackground:true,version:saved.version}),undefined,{background:'1'});display(saved)}
+    catch{clearSavedCover=true;previewArt();updateBookEditStatus();throw Error('Book details were saved, but the uploaded cover could not be cleared. Save again to retry.')}
+  }
   if(pendingBackgroundFile){
     el('customBackgroundStatus').textContent='Uploading your background…';
-    const saved=await uploadCustomBackground(pendingBackgroundFile);
-    pendingBackgroundFile=null;if(pendingBackgroundUrl)URL.revokeObjectURL(pendingBackgroundUrl);pendingBackgroundUrl='';
-    display(saved);
+    const uploaded=await uploadCustomBackground(pendingBackgroundFile);
+    clearPendingBackground();display(uploaded);
   }
+  if(creating){showSection('windowSection');requestAnimationFrame(()=>el('editDay').focus())}
   status.textContent='Book saved. Your private invitation is ready.';
 })};
 el('editDay').onchange=door;
@@ -459,7 +537,7 @@ function saveWindow(selection){
     if(selection)updatePhotoTile(activeDay,mediaUrl(saved.doors[activeDay-1].media));
     else drafts.delete(activeDay);
     display(saved);
-    if(pendingCalendar){applyValues(calendarFields,pendingCalendar);previewArt()}
+    if(pendingCalendar){applyValues(calendarFields,pendingCalendar);previewArt();updateBookEditStatus()}
     status.textContent=selection?'Selected animation saved to this page.':'Personal note saved.';
   });
 }
@@ -468,16 +546,38 @@ el('saveAnimation').onclick=()=>{if(selectedOption)saveWindow(selectedOption)};
 el('copyInvite').onclick=async()=>{try{await navigator.clipboard.writeText(el('inviteUrl').value);status.textContent='Invitation copied.'}catch{el('inviteUrl').select();status.textContent='Copy the selected invitation.'}};
 el('recipientPhoto').onchange=e=>{const file=e.target.files[0];if(!file)return;clearChoices();++photoRequest;showPhoto(file);el('recipientFilename').textContent='Uploading '+file.name+'…';work(async()=>{
   const src=URL.createObjectURL(file);
-  try{const img=new Image();img.src=src;await img.decode();const scale=Math.min(1,1600/Math.max(img.width,img.height));
-    const cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(img.width*scale));cv.height=Math.max(1,Math.round(img.height*scale));
-    cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
-    const result=await api(current.id,post({photo:cv.toDataURL('image/jpeg',.83).split(',')[1],version:current.version}),activeDay);
+  try{
+    const animated=['image/gif','image/webp'].includes(file.type)||/\.(gif|webp)$/i.test(file.name);
+    const mime=animated?(file.type==='image/gif'||/\.gif$/i.test(file.name)?'image/gif':'image/webp'):'image/jpeg';
+    let uploadData,previewImage;
+    if(animated){
+      if(file.size>3000000)throw Error('Choose an animated GIF or WebP under 3 MB.');
+      const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(reader.error);reader.readAsDataURL(file)});
+      uploadData=String(dataUrl).split(',')[1];
+      previewImage=new Image();previewImage.src=src;await previewImage.decode();
+    }else{
+      const img=new Image();img.src=src;await img.decode();
+      const scale=Math.min(1,1600/Math.max(img.width,img.height));
+      const cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(img.width*scale));cv.height=Math.max(1,Math.round(img.height*scale));
+      cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);uploadData=cv.toDataURL('image/jpeg',.83).split(',')[1];previewImage=cv;
+    }
+    if(uploadData.length>4000000)throw Error('Choose a smaller image (under 3 MB after resizing).');
+    const result=await api(current.id,post({photo:uploadData,photoType:mime,version:current.version}),activeDay);
     if(result.version)current.version=result.version;
     current.doors[activeDay-1].preferAnimation=false;
-    const thumb=document.createElement('canvas');thumb.width=160;thumb.height=Math.max(1,Math.round(160*cv.height/cv.width));if(thumb.height>160){thumb.width=Math.max(1,Math.round(160*cv.width/cv.height));thumb.height=160}
-    thumb.getContext('2d').drawImage(cv,0,0,thumb.width,thumb.height);
-    updatePhotoTile(activeDay,thumb.toDataURL('image/jpeg',.8));
-    el('recipientFilename').textContent='Saved: '+file.name;status.textContent='';setStudioPreview('saved',current.id,current.doors.length);
+    current.doors[activeDay-1].custom=true;
+    if(Array.isArray(current.filled)&&!current.filled.includes(activeDay))current.filled.push(activeDay);
+    checkedGridPhotos.delete(activeDay);gridRevision++;
+    if(animated)updatePhotoTile(activeDay,URL.createObjectURL(file));
+    else{
+      const thumb=document.createElement('canvas');thumb.width=160;thumb.height=Math.max(1,Math.round(160*previewImage.height/previewImage.width));
+      if(thumb.height>160){thumb.width=Math.max(1,Math.round(160*previewImage.width/previewImage.height));thumb.height=160}
+      thumb.getContext('2d').drawImage(previewImage,0,0,thumb.width,thumb.height);
+      updatePhotoTile(activeDay,thumb.toDataURL('image/jpeg',.8));
+    }
+    sharePreviewLink='/#book='+current.test+'&preview=1&embed=1&v='+encodeURIComponent(current.version);
+    el('sharePreviewFrame').removeAttribute('src');
+    el('recipientFilename').textContent='Saved: '+file.name;status.textContent='';
   }catch(error){await loadPhoto(current.id,activeDay);el('recipientFilename').textContent='Upload failed. Choose the photo again to retry.';throw error}finally{URL.revokeObjectURL(src);el('recipientPhoto').value=''}
 })};
 api().then(async data=>{
