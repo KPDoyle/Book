@@ -58,6 +58,7 @@ function showSection(id){
     if(selected)button.setAttribute('aria-current','step');
     else button.removeAttribute('aria-current');
   }
+  creativeVisibility();
   if(id==='shareSection'&&sharePreviewLink&&el('sharePreviewFrame').getAttribute('src')!==sharePreviewLink)el('sharePreviewFrame').src=sharePreviewLink;
 }
 function navigateTo(id){
@@ -348,6 +349,7 @@ function showChoices(panel=''){
   el('delivery').hidden=true;
   el('deleteCalendar').hidden=true;
   el('studioSections').hidden=true;
+  creativeVisibility();
   el('stepProgress').hidden=true;el('bookEditStatus').hidden=true;
   el('studioPreviewHeading').hidden=true;
   previewScene.hidden=true;
@@ -580,6 +582,187 @@ el('recipientPhoto').onchange=e=>{const file=e.target.files[0];if(!file)return;c
     el('recipientFilename').textContent='Saved: '+file.name;status.textContent='';
   }catch(error){await loadPhoto(current.id,activeDay);el('recipientFilename').textContent='Upload failed. Choose the photo again to retry.';throw error}finally{URL.revokeObjectURL(src);el('recipientPhoto').value=''}
 })};
+// Owner-only creative trial. Drafts are browser-local and never auto-saved.
+let creativeEnabled=false,creativeRunning=false,creativeStop=false,creativeItems=[],creativeSnapshot=null,creativeDirection='',creativeRequest=null;
+const creativeDialog=el('creativeDialog');
+const creativeStatus=el('creativeStatus');
+function creativeVisibility(){
+  const visible=creativeEnabled&&!!current&&!el('studioSections').hidden;
+  for(const id of ['creativeEntry','creativeCoverButton','creativePageButton'])el(id).hidden=!visible;
+}
+async function creativeCall(action,data){
+  const response=await fetch('/api/creative?action='+action,{...(data?post(data):{}),headers:{...headers,...(data?{'Content-Type':'application/json'}:{})},cache:'no-store'});
+  if(!response.ok)throw Error((await response.text()).slice(0,300)||'AI request failed. Please retry.');
+  return action==='image'?response.blob():response.json();
+}
+async function creativeQuota(){
+  try{
+    const q=await creativeCall('status');
+    creativeEnabled=q.enabled;creativeVisibility();
+    el('creativeQuota').textContent=q.configured?q.imagesRemaining+' of '+q.limits.image+' image requests and '+q.plansRemaining+' of '+q.limits.plan+' writing requests remaining today (UTC).':'AI Gateway is not configured. Contact the owner.';
+    if(!q.configured)el('creativeGenerate').disabled=true;
+  }catch{creativeEnabled=false;creativeVisibility()}
+}
+function clearCreative(){
+  for(const item of creativeItems)if(item.url)URL.revokeObjectURL(item.url);
+  creativeItems=[];creativeSnapshot=null;creativeDirection='';creativeRequest=null;el('creativeCards').replaceChildren();el('creativeResults').hidden=true;
+}
+function openCreative(scope){
+  if(!current||busy)return;
+  if(hasEdits()){status.textContent='Save your book details and page notes before opening AI Creative Studio.';return}
+  clearCreative();
+  creativeSnapshot={id:current.id,version:current.version};
+  el('creativeScope').replaceChildren(new Option('All '+current.doors.length+' pages','all'),...current.doors.map((_,i)=>new Option('Page '+(i+1),String(i+1))),new Option('Cover only','cover'));
+  el('creativeScope').value=scope==='page'?String(activeDay):scope==='cover'?'cover':'all';
+  el('creativeCover').checked=scope!=='page';el('creativeImages').checked=scope!=='cover';el('creativeNotes').checked=scope!=='cover';
+  el('creativeBrief').value='';el('creativeStyle').value='Classic storybook';creativeStatus.textContent='';el('creativeGenerate').disabled=false;
+  creativeDialog.showModal();creativeQuota();el('creativeBrief').focus();
+}
+el('creativeOpen').onclick=()=>openCreative('all');
+el('creativeCoverButton').onclick=()=>openCreative('cover');
+el('creativePageButton').onclick=()=>openCreative('page');
+el('creativeScope').onchange=()=>{
+  const cover=el('creativeScope').value==='cover';
+  el('creativeCover').checked=cover||el('creativeScope').value==='all';
+  el('creativeImages').checked=!cover;el('creativeNotes').checked=!cover;
+};
+function closeCreative(){
+  if(creativeRunning)return;
+  if(creativeItems.some(i=>i.blob||i.note)&&!confirm('Discard unapplied AI drafts?'))return;
+  clearCreative();creativeDialog.close();
+}
+el('creativeClose').onclick=closeCreative;
+creativeDialog.addEventListener('cancel',e=>{e.preventDefault();closeCreative()});
+function setCreativeRunning(value,stoppable=false){
+  creativeRunning=value;
+  el('creativeClose').disabled=value;el('creativeGenerate').disabled=value;
+  for(const input of document.querySelectorAll('.creative-controls select,.creative-controls textarea,.creative-controls input'))input.disabled=value;
+  el('creativeStop').hidden=!value||!stoppable;el('creativeStop').disabled=false;
+  for(const button of el('creativeCards').querySelectorAll('button'))button.disabled=value;
+  updateCreativeSelection();
+}
+function updateCreativeSelection(){
+  let count=0;
+  for(const i of creativeItems){if(i.blob&&i.imageAccept?.checked)count++;if(i.noteInput?.value.trim()&&i.noteAccept?.checked)count++}
+  el('creativeSelection').textContent=count+' item'+(count===1?'':'s')+' selected';
+  el('creativeApply').disabled=creativeRunning||count===0;
+}
+function makeCreativeItem({page,prompt,note}){
+  const item={page,prompt,note,blob:null,url:''};
+  creativeItems.push(item);
+  const card=document.createElement('article');card.className='creative-card';card.dataset.cover=String(page===0);
+  const heading=document.createElement('h4');heading.textContent=page?'Page '+page:'Cover & background';card.append(heading);
+  if(prompt){
+    const picture=document.createElement('div');picture.className='creative-image';picture.textContent='Not generated yet';item.picture=picture;card.append(picture);
+    const label=document.createElement('label');label.className='creative-accept';
+    const check=document.createElement('input');check.type='checkbox';check.disabled=true;check.onchange=updateCreativeSelection;item.imageAccept=check;label.append(check,' Apply illustration');card.append(label);
+    const details=document.createElement('details'),summary=document.createElement('summary');summary.textContent='Edit illustration description';details.append(summary);
+    const promptBox=document.createElement('textarea');promptBox.value=prompt;promptBox.rows=3;promptBox.maxLength=2500;promptBox.setAttribute('aria-label','Illustration description');item.promptInput=promptBox;details.append(promptBox);card.append(details);
+    const retry=document.createElement('button');retry.type='button';retry.className='creative-secondary';retry.textContent='Generate / regenerate image';
+    retry.onclick=async()=>{if(creativeRunning)return;setCreativeRunning(true);try{await generateCreativeImage(item);creativeStatus.textContent='Illustration ready for review.'}catch(e){creativeStatus.textContent=e.message}finally{setCreativeRunning(false);creativeQuota()}};
+    card.append(retry);
+  }
+  if(note){
+    const label=document.createElement('label');label.textContent='Personal note';const notes=document.createElement('textarea');notes.rows=3;notes.maxLength=320;notes.value=note;notes.oninput=updateCreativeSelection;item.noteInput=notes;label.append(notes);card.append(label);
+    const noteLabel=document.createElement('label');noteLabel.className='creative-accept';const check=document.createElement('input');check.type='checkbox';check.checked=true;check.onchange=updateCreativeSelection;item.noteAccept=check;noteLabel.append(check,' Apply note');card.append(noteLabel);
+    const retry=document.createElement('button');retry.type='button';retry.className='creative-secondary';retry.textContent='Rewrite note';
+    retry.onclick=async()=>{if(creativeRunning)return;setCreativeRunning(true);creativeStatus.textContent='Writing a new note…';try{
+      const plan=await creativeCall('plan',{brief:creativeRequest.brief+'\nOffer a fresh alternative note to: '+notes.value,style:creativeRequest.style,cover:false,images:false,notes:true,pages:[page]});
+      notes.value=plan.pages[0].note;item.note=notes.value;check.checked=true;creativeStatus.textContent='New note ready for review.';
+    }catch(e){creativeStatus.textContent=e.message}finally{setCreativeRunning(false);creativeQuota()}};
+    card.append(retry);
+  }
+  el('creativeCards').append(card);return item;
+}
+async function generateCreativeImage(item){
+  const prompt=item.promptInput.value.trim();
+  if(!prompt)throw Error('Enter an illustration description.');
+  creativeStatus.textContent='Generating '+(item.page?'page '+item.page:'the cover')+'…';
+  try{
+    const blob=await creativeCall('image',{prompt,direction:creativeDirection,cover:item.page===0});
+    const url=URL.createObjectURL(blob);
+    const img=new Image();img.alt=item.page?'AI draft illustration for page '+item.page:'AI draft cover';
+    img.src=url;try{await img.decode()}catch{URL.revokeObjectURL(url);throw Error('The image could not be decoded. Please try again.')}
+    if(item.url)URL.revokeObjectURL(item.url);
+    item.url=url;item.blob=blob;item.picture.replaceChildren(img);item.imageAccept.disabled=false;item.imageAccept.checked=true;
+  }catch(e){if(!item.blob)item.picture.textContent='Generation failed — use regenerate to retry.';throw e}
+}
+el('creativeStop').onclick=()=>{creativeStop=true;el('creativeStop').disabled=true;creativeStatus.textContent='Stopping after the current request…'};
+el('creativeGenerate').onclick=async()=>{
+  if(creativeRunning)return;
+  const brief=el('creativeBrief').value.trim(),style=el('creativeStyle').value,scope=el('creativeScope').value;
+  const cover=el('creativeCover').checked,images=scope!=='cover'&&el('creativeImages').checked,notes=scope!=='cover'&&el('creativeNotes').checked;
+  const pages=scope==='cover'||(!images&&!notes)?[]:scope==='all'?current.doors.map((_,i)=>i+1):[Number(scope)];
+  if(!brief){creativeStatus.textContent='Enter a creative brief first.';el('creativeBrief').focus();return}
+  if(!cover&&(!pages.length||(!images&&!notes))){creativeStatus.textContent='Choose a cover, page illustrations or notes.';return}
+  if(creativeItems.length&&!confirm('Replace your current unapplied draft?'))return;
+  const count=(cover?1:0)+(images?pages.length:0);
+  if(count>3&&!confirm('Generate '+count+' new images? This may take several minutes and incur AI usage charges. You can stop after any image.'))return;
+  const snapshot=creativeSnapshot;clearCreative();creativeSnapshot=snapshot;
+  creativeRequest={brief,style,cover,images,notes,pages};creativeStop=false;setCreativeRunning(true,true);
+  try{
+    creativeStatus.textContent='Planning your book and writing the notes…';
+    const plan=await creativeCall('plan',creativeRequest);creativeDirection=plan.visualDirection;
+    el('creativeDirection').textContent=creativeDirection;el('creativeResults').hidden=false;
+    if(cover)makeCreativeItem({page:0,prompt:plan.coverPrompt});
+    for(const page of plan.pages)makeCreativeItem({page:page.page,prompt:page.imagePrompt,note:page.note});
+    setCreativeRunning(true,true);
+    let made=0,failures=0,stopMessage='';
+    for(const item of creativeItems.filter(i=>i.prompt)){
+      if(creativeStop)break;
+      try{await generateCreativeImage(item);made++}catch(e){failures++;stopMessage=e.message;break}
+    }
+    creativeStatus.textContent=creativeStop?'Stopped. Review completed drafts or generate individual images.':failures?'Generated '+made+' of '+count+' images. '+stopMessage+' Review completed drafts or retry individual images.':'Draft ready. Review the illustrations and notes, then apply the items you want.';
+  }catch(e){creativeStatus.textContent=e.message}
+  finally{setCreativeRunning(false);creativeQuota()}
+};
+async function creativeJpeg(item){
+  const image=new Image();image.src=item.url;await image.decode();
+  const scale=Math.min(1,(item.page?1600:2000)/Math.max(image.width,image.height)),canvas=document.createElement('canvas');
+  canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));
+  canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
+  for(const quality of [.85,.7,.5]){const encoded=canvas.toDataURL('image/jpeg',quality).split(',')[1];if(encoded.length<3200000)return encoded}
+  throw Error('This image is too large to save. Regenerate it first.');
+}
+el('creativeApply').onclick=async()=>{
+  if(creativeRunning||!current)return;
+  if(current.id!==creativeSnapshot?.id||current.version!==creativeSnapshot?.version||hasEdits()){creativeStatus.textContent='The book has changed since this draft was created. Close the studio and reopen the book before trying again.';return}
+  const selected=creativeItems.filter(i=>(i.blob&&i.imageAccept?.checked)||(i.noteInput?.value.trim()&&i.noteAccept?.checked));
+  if(!selected.length||!confirm('Replace only the selected illustrations and notes in this saved book? This cannot be undone automatically.'))return;
+  setCreativeRunning(true);let savedCount=0,failed=false;
+  try{
+    const latest=await api(current.id);
+    if(latest.version!==creativeSnapshot.version)throw Error('The saved book changed in another tab. Close the studio and reopen the book.');
+    current=latest;
+    for(const item of selected){
+      creativeStatus.textContent='Saving '+(item.page?'page '+item.page:'cover')+'…';
+      if(item.blob&&item.imageAccept?.checked){
+        const image=await creativeJpeg(item);
+        if(item.page){
+          const result=await api(current.id,post({photo:image,photoType:'image/jpeg',version:current.version}),item.page);
+          current.version=result.version;current.doors[item.page-1].preferAnimation=false;current.doors[item.page-1].custom=true;
+          checkedGridPhotos.delete(item.page);const old=doorPhotos.get(item.page);if(old?.startsWith('blob:'))URL.revokeObjectURL(old);doorPhotos.delete(item.page);
+        }else current=await api(current.id,post({backgroundPhoto:image,version:current.version}),undefined,{background:'1'});
+        item.imageAccept.checked=false;savedCount++;
+      }
+      if(item.noteInput?.value.trim()&&item.noteAccept?.checked){
+        const door=current.doors[item.page-1];
+        current=await api(current.id,post({note:item.noteInput.value,category:door.category,background:door.background,version:current.version}),item.page);
+        item.noteAccept.checked=false;savedCount++;
+      }
+      creativeSnapshot.version=current.version;
+    }
+    display(await api(current.id));creativeSnapshot.version=current.version;
+    creativeStatus.textContent=savedCount+' selected items saved. You can close AI Creative Studio and preview your book.';
+    status.textContent='AI-generated content saved to your book.';
+  }catch(e){
+    failed=true;creativeStatus.textContent=(savedCount?savedCount+' items saved before the error. ':'')+e.message+' Reopen the book before applying any remaining changes.';
+    try{display(await api(current.id))}catch{}
+    creativeSnapshot=null;
+  }finally{setCreativeRunning(false);if(failed)el('creativeApply').disabled=true;creativeQuota()}
+};
+creativeQuota();
+
 api().then(async data=>{
   studio.hidden=false;
   el('calBg').replaceChildren(...Object.entries(data.backgroundGroups).map(([label,scenes])=>{
