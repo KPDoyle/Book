@@ -100,3 +100,31 @@ body{background:radial-gradient(ellipse at 50% 15%,#23445b,#091a2b 68%);color:#f
 .templateDraftNotice p{margin:0 0 10px}
 #studioPreviewHeading[hidden],.street-scroll[hidden]{display:none!important}
 @media(max-width:720px){.bookStartChoices{grid-template-columns:1fr}#studio .bookStartChoices button{min-height:80px;padding:14px 16px}.bookChoiceActions>*{flex:1 1 130px}}
+
+/* Match the Calendar Post studio workflow, adapted for books and cards. */
+#studioSections{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#studioSections button{display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:48px;line-height:1.2;padding:7px 5px;font-size:clamp(11px,1.4vw,14px)}
+.studioStepNumber{display:inline-grid;flex:0 0 24px;width:24px;height:24px;place-items:center;border:1px solid currentColor;border-radius:50%;font-size:12px}
+.stepProgress{margin:8px 2px;color:#d9e3ed;font-size:14px}
+#bookEditStatus{margin:8px 0;padding:8px 12px;border-left:3px solid #e6bd6e;background:#f2d59b1a;color:#ffe2ac;font-weight:600}
+#studio .windowHelp,#studio .shareHelp{margin:.75rem 0 1rem;padding:.8rem 1rem;border:1px solid #8da0ad;border-radius:8px;background:#ffffff12;line-height:1.5}
+#studio #continueToShare{display:block;margin:14px 0 0 auto}
+#studio #cancelTemplate{background:transparent;color:#f7dfaa;border:1px solid #a88e64}
+.sharePreview{min-width:0;margin:1rem 0 1.25rem;padding:12px;border:1px solid #8da0ad;border-radius:10px;background:#0b1f331c}
+.sharePreviewHeader{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin:0 0 .65rem;color:#fff2d8}
+.sharePreviewHeader a{font-size:.92rem}
+#sharePreviewFrame{display:block;width:100%;height:clamp(560px,78vh,900px);border:1px solid #b89e6b;border-radius:8px;background:#0c203b}
+.anotherBook{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px solid #708294}
+.anotherBook small{font:400 13px/1.4 var(--ui);letter-spacing:normal;color:#d9e3ed}
+#studio #animationResults,#studio #doorForm{min-width:0;max-width:100%;width:100%;box-sizing:border-box}
+#studio #animationChoices{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:10px;max-width:100%;max-height:280px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;padding:6px 8px 12px;scroll-snap-type:none}
+#studio #animationChoices label{display:block;min-width:0;width:100%;box-sizing:border-box}
+#studio #animationChoices img{display:block;width:100%;height:76px;object-fit:cover}
+#studio .matchTile span{overflow-wrap:anywhere;white-space:normal}
+body:has(#studio:not([hidden])) #studioPreviewHeading,body:has(#studio:not([hidden])) #studioPreviewLetter,body:has(#studio:not([hidden])) .street-scroll{display:none!important}
+body.embedded-book header,body.embedded-book footer{display:none!important}
+body.embedded-book main{width:min(100%,1120px);padding:12px 8px}
+body.embedded-book .mast{margin-block:12px}
+body.embedded-book .mast h1{font-size:clamp(30px,5vw,54px)}
+@media(max-width:680px){#sharePreviewFrame{height:72vh;min-height:500px}.sharePreview{padding:8px}}
+@media(max-width:420px){#studioSections button{gap:4px;flex-direction:column}.studioStepNumber{flex-basis:20px;width:20px;height:20px}#studio #animationChoices{grid-template-columns:repeat(3,minmax(0,1fr))}#studio #continueToShare{width:100%}}
