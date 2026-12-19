@@ -32,7 +32,8 @@ export default async function handler(req, res) {
     if (req.method === 'GET' && action === 'status') {
       const session = await accountSession(req);
       const account = session?.account || await getAccount();
-      const out = { setupRequired: !account, loggedIn: Boolean(session) };
+      const c = config();
+      const out = { setupRequired: Boolean(c.ownerConfigured && c.adminSetupKey && !account), loggedIn: Boolean(session) };
       if (session) {
         out.email = session.account.email;
         if(session.account.email===config().ownerEmail)out.sender = await senderStatus();
@@ -65,7 +66,8 @@ export default async function handler(req, res) {
       const limit = await check([['setup:ip:' + ip, 5, 900]]);
       if (!limit.allowed) return tooMany(res, limit);
       const c = config();
-      if (!c.calendarKey || !safeEqual(body.key, c.calendarKey)) return res.status(403).send('The calendar admin key is not correct.');
+      if (!c.ownerConfigured || !c.adminSetupKey) return res.status(503).send('Owner account setup is not configured.');
+      if (!safeEqual(body.key, c.adminSetupKey)) return res.status(403).send('The administration setup key is not correct.');
       if (await getAccount()) return res.status(409).send('The owner account is already set up. Sign in or reset the password.');
       const account = await createAccount(body.password);
       appendCookie(res, createSessionCookie(account));
