@@ -4,6 +4,9 @@
   "functions": {
     "api/recipients.js": {
       "maxDuration": 60
+    },
+    "api/creative.js": {
+      "maxDuration": 180
     }
   },
   "rewrites": [
