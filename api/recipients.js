@@ -80,7 +80,7 @@ export default async function handler(req,res){
       do{
         const batch=await list({prefix,limit:100,cursor});
         const items=await Promise.all(batch.blobs.map(b=>read(b.pathname)));
-        calendars.push(...items.filter(owns).map(c=>({id:c.id,email:c.email})));
+        calendars.push(...items.filter(owns).map(c=>({id:c.id,email:c.email,recipientName:c.recipientName||'',pageCount:c.doors.length})));
         cursor=batch.hasMore?batch.cursor:null;
       }while(cursor);
       return res.json({calendars,backgrounds,calendarBackgrounds,backgroundGroups});
@@ -132,6 +132,54 @@ export default async function handler(req,res){
     if(req.method!=='POST')return res.status(405).end();
     const input=req.body||{};
     if(c&&input.version!==c.version)return res.status(409).send('Calendar changed. Reopen it before saving.');
+    if(req.query.clone==='1'){
+      if(!c||day)throw bad('Select a saved book to use as a template.');
+      const email=String(input.email||'').trim();
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254)throw bad('Enter a valid email.');
+      const background=input.background===c.background?c.background:requireChoice(input.background,backgrounds);
+      const cloneId=randomBytes(16).toString('hex');
+      const clone={
+        id:cloneId,email,interests:[...(c.interests||[])],background,backgroundPath:'',
+        doors:structuredClone(c.doors),
+        recipientName:personalText(input.recipientName,60),
+        senderName:personalText(input.senderName,60),
+        dedication:personalText(input.dedication,400),
+        organiser:session.account.email,version:randomBytes(12).toString('hex')
+      };
+      const copied=[];
+      async function copyImage(from,to){
+        const image=await get(from,{access:'private',useCache:false});
+        if(image?.statusCode!==200||!image.stream)throw Object.assign(new Error('A template image could not be copied. Reopen the template and retry.'),{status:409});
+        const bytes=Buffer.from(await new Response(image.stream).arrayBuffer());
+        await put(to,bytes,{access:'private',allowOverwrite:false,contentType:'image/jpeg',cacheControlMaxAge:60});
+        copied.push(to);
+      }
+      try{
+        if(c.backgroundPath&&background===c.background&&!input.clearCustomBackground){
+          clone.backgroundPath='bookpost/backgrounds/'+cloneId+'/'+randomBytes(12).toString('hex')+'.jpg';
+          await copyImage(c.backgroundPath,clone.backgroundPath);
+        }
+        const photoPrefix='bookpost/photos/'+id+'/';
+        const photos=await list({prefix:photoPrefix,limit:100});
+        const toCopy=photos.blobs.flatMap(photo=>{
+          const name=photo.pathname.slice(photoPrefix.length);
+          const match=/^(\d{1,2})\.jpg$/.exec(name);
+          const page=match&&Number(match[1]);
+          return !page||page>clone.doors.length||clone.doors[page-1].preferAnimation?[]:[{from:photo.pathname,to:'bookpost/photos/'+cloneId+'/'+name}];
+        });
+        for(let i=0;i<toCopy.length;i+=4){
+          const outcomes=await Promise.allSettled(toCopy.slice(i,i+4).map(({from,to})=>copyImage(from,to)));
+          const failure=outcomes.find(result=>result.status==='rejected');
+          if(failure)throw failure.reason;
+        }
+        if((await read(pathFor(id)))?.version!==c.version)throw Object.assign(new Error('The template changed while it was being copied. Please reopen it and try again.'),{status:409});
+        await put(pathFor(cloneId),JSON.stringify(clone),{access:'private',allowOverwrite:false,contentType:'application/json'});
+      }catch(error){
+        if(copied.length)try{await del(copied)}catch{/* Preserve the original error. */}
+        throw error;
+      }
+      return res.status(201).json(view(clone));
+    }
     if(req.query.background==='1'){
       if(!c||!admin)return res.status(403).end();
       if(input.clearCustomBackground){
@@ -183,6 +231,8 @@ export default async function handler(req,res){
       if(!Number.isInteger(pageCount)||pageCount<1||pageCount>25)throw bad('Choose between 1 and 25 pages.');
       const doors=Array.from({length:pageCount},(_,i)=>{
         const old=c?.doors[i],category=interests.length?interests[i%interests.length]:'Christmas';
+        // Saving only recipient details or style must not replace the copied/saved pages.
+        if(old&&JSON.stringify(interests)===JSON.stringify(c.interests||[]))return old;
         if(!interests.length && !old?.custom){
           const scene=backgrounds[i%backgrounds.length];
           return {category,background:'',note:old?.note||'',custom:false,media:{id:'scene:'+scene,scene,title:scene,matchType:'festive'}};
