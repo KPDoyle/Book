@@ -8,7 +8,8 @@ document.addEventListener('click',event=>{
 },true);
 const studio=el('studio'),status=el('studioStatus');
 const previewScene=document.querySelector('.street-scroll');
-el('studioPreviewHeading').hidden=false;
+el('studioPreviewHeading').hidden=true;
+previewScene.hidden=true;
 previewScene.setAttribute('role','region');
 previewScene.setAttribute('aria-labelledby','studioPreviewTitle');
 previewScene.removeAttribute('aria-label');
@@ -26,11 +27,16 @@ fetch('/api/owner?action=status',{credentials:'same-origin'}).then(r=>r.ok?r.jso
   if(warn)studio.prepend(note);else el('accountSettings').append(note);
 }).catch(()=>{});
 let current=null,busy=false,activeDay=1,pendingBackgroundFile=null,pendingBackgroundUrl='';
-let creatingCalendar=false;
+let creatingCalendar=false,templateSource=null,clearTemplateCover=false;
+function clearPendingBackground(){
+  pendingBackgroundFile=null;
+  if(pendingBackgroundUrl)URL.revokeObjectURL(pendingBackgroundUrl);
+  pendingBackgroundUrl='';el('customBackgroundFile').value='';
+}
 function updatePreviewContext(){
   const drafting=!current && (creatingCalendar || (calendarBaseline && calendarChanged()));
-  const kind=current?'saved':drafting?'draft':'sample';
-  setStudioPreview(kind,current?.id||'',Number(el('pageCount').value));
+  const kind=(current||templateSource)?'saved':drafting?'draft':'sample';
+  setStudioPreview(kind,current?.id||templateSource?.id||'',Number(el('pageCount').value));
   el('studioPreviewTitle').textContent='Book Preview';
 }
 el('recipientForm').addEventListener('input',updatePreviewContext);
@@ -63,10 +69,10 @@ function trackWindow(){
   updateDraftStatus();
 }
 function updateDraftStatus(){
-  el('draftStatus').textContent=drafts.size?'Unsaved windows: '+[...drafts.keys()].sort((a,b)=>a-b).join(', ')+'. Select a window and use Save note.':'';
+  el('draftStatus').textContent=drafts.size?'Unsaved pages: '+[...drafts.keys()].sort((a,b)=>a-b).join(', ')+'. Select a page and use Save note.':'';
 }
 el('doorForm').addEventListener('input',event=>{if(windowFields.includes(event.target.id))trackWindow()});
-function hasEdits(){return drafts.size>0||(calendarBaseline&&calendarChanged())}
+function hasEdits(){return drafts.size>0||Boolean(pendingBackgroundFile||clearTemplateCover)||(calendarBaseline&&calendarChanged())}
 window.addEventListener('beforeunload',event=>{if(hasEdits()){event.preventDefault();event.returnValue=''}});
 
 async function api(id,options={},day,extra={}){
@@ -74,7 +80,7 @@ async function api(id,options={},day,extra={}){
   if(id)q.set('id',id);if(day)q.set('day',day);
   for(const [key,value] of Object.entries(extra))q.set(key,value);
   const r=await fetch('/api/recipients?'+q,{...options,headers:{...headers,...options.headers}});
-  if(!r.ok)throw Error((await r.text()).slice(0,180)||'Unable to open calendar.');
+  if(!r.ok)throw Error((await r.text()).slice(0,180)||'Unable to open book.');
   return r.json();
 }
 const post=data=>({method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
@@ -110,11 +116,17 @@ function previewArt(){
   const selected=el('calBg').value;
   if(!selected)return;
   const theme=themeImage(selected);
-  const imageUrl=pendingBackgroundUrl||(current?.customBackground&&current.customBackgroundUrl)||coverUrl(selected);
+  const templateCover=templateSource?.customBackground&&selected===templateSource.background&&!clearTemplateCover;
+  const custom=Boolean(pendingBackgroundUrl||current?.customBackground||templateCover);
+  const imageUrl=pendingBackgroundUrl||(current?.customBackground&&current.customBackgroundUrl)||(templateCover&&templateSource.customBackgroundUrl)||coverUrl(selected);
   street.style.setProperty('--street','url("'+imageUrl+'")');
-  street.dataset.theme=pendingBackgroundUrl||current?.customBackground?'custom':theme;
+  street.dataset.theme=custom?'custom':theme;
   el('calendarArt').src=imageUrl;
-  el('calendarArt').alt=pendingBackgroundUrl||current?.customBackground?'Your uploaded background':selected;
+  el('calendarArt').alt=custom?'Your uploaded background':selected;
+  if(!current){
+    el('clearCustomBackground').hidden=!(pendingBackgroundFile||templateCover);
+    el('customBackgroundStatus').textContent=pendingBackgroundFile?'Your image will be uploaded when you create the book.':templateCover?'The template’s uploaded cover will be copied.':'';
+  }
 }
 el('calBg').addEventListener('change',previewArt);
 el('animationMode').onclick=()=>{
@@ -208,7 +220,7 @@ function display(c){
   el('clearCustomBackground').hidden=!c?.customBackground;
   el('customBackgroundStatus').textContent=c?.customBackground?'Your uploaded background is being used.':'';
   el('openStudioPreview').hidden=!c;
-  current=c;el('pageCount').value=String(c?.doors.length||6);el('pageCount').disabled=!!c;el('editDay').replaceChildren(...Array.from({length:c?.doors.length||6},(_,i)=>new Option('Page '+(i+1),String(i+1))));el('editDay').value=String(Math.min(activeDay,c?.doors.length||6));el('recipientEmail').value=c?.email||'';el('categories').value=formatInterests(c?.interests||[]);
+  current=c;templateSource=null;clearTemplateCover=false;el('templateDraftNotice').hidden=true;el('categories').disabled=false;el('pageCount').value=String(c?.doors.length||6);el('pageCount').disabled=!!c;el('editDay').replaceChildren(...Array.from({length:c?.doors.length||6},(_,i)=>new Option('Page '+(i+1),String(i+1))));el('editDay').value=String(Math.min(activeDay,c?.doors.length||6));el('recipientEmail').value=c?.email||'';el('categories').value=formatInterests(c?.interests||[]);
   backgroundsMenu.value=defaultCalendarScene;
   el('studioSections').hidden=!c;
   showSection(c?activeSection:'recipientForm');
@@ -234,31 +246,110 @@ function display(c){
   el('openStudioPreview').href=el('previewInvite').href;
   el('previewInvite').target='_blank';el('previewInvite').rel='noopener';
   el('mailInvite').href='mailto:'+encodeURIComponent(c.email)+'?subject='+encodeURIComponent('A personal Book Post gift for you')+'&body='+encodeURIComponent('A little book of surprises, made especially for you.\n\n'+url);
-  let option=Array.from(el('library').options).find(o=>o.value===c.id);
-  if(!option){option=new Option(c.email,c.id);el('library').add(option)}
-  option.textContent=c.email+' · '+c.id.slice(-6);el('library').value=c.id;door();
+  addBookOption(c);el('library').value=c.id;door();
 }
 async function work(action){
   if(busy)return;busy=true;studio.inert=true;status.textContent='Working…';
   try{await action()}catch(e){status.textContent=e.message}
   finally{studio.inert=false;busy=false}
 }
-async function open(id){
-  if(hasEdits()&&!confirm('Discard your unsaved edits and open another calendar?')){el('library').value=current?.id||'';return}
-  const c=id?await api(id):null;creatingCalendar=!id;drafts.clear();el('editDay').value='1';activeSection='recipientForm';display(c);status.textContent='';
+function bookLabel(c){
+  const n=c.pageCount??c.doors?.length;
+  return (c.recipientName?c.recipientName+' · ':'')+c.email+(n?' · '+(n===1?'Card':n+' pages'):'')+' · '+c.id.slice(-6);
 }
-el('library').onchange=e=>work(async()=>{
-  try{await open(e.target.value)}catch(error){el('library').value=current?.id||'';throw error}
+function addBookOption(c){
+  for(const menu of [el('library'),el('templateLibrary')]){
+    let option=Array.from(menu.options).find(o=>o.value===c.id);
+    if(!option){option=new Option('',c.id);menu.add(option)}
+    option.textContent=bookLabel(c);
+  }
+  refreshChoices();
+}
+function refreshChoices(){
+  const hasBooks=el('library').options.length>1;
+  el('noOpenBooks').hidden=el('noTemplateBooks').hidden=hasBooks;
+  el('library').disabled=el('templateLibrary').disabled=!hasBooks;
+  el('openBook').disabled=!el('library').value;
+  el('duplicateTemplate').disabled=!el('templateLibrary').value;
+}
+function showChoices(panel=''){
+  el('backToBookOptions').hidden=true;
+  el('bookStart').hidden=Boolean(panel);
+  el('openBookPanel').hidden=panel!=='open';
+  el('templateBookPanel').hidden=panel!=='template';
+  el('recipientForm').hidden=true;
+  el('delivery').hidden=true;
+  el('deleteCalendar').hidden=true;
+  el('studioSections').hidden=true;
+  el('studioPreviewHeading').hidden=true;
+  previewScene.hidden=true;
+  status.textContent='';
+  refreshChoices();
+}
+function showEditor(){
+  el('backToBookOptions').hidden=false;
+  el('bookStart').hidden=el('openBookPanel').hidden=el('templateBookPanel').hidden=true;
+  el('studioPreviewHeading').hidden=false;
+  previewScene.hidden=false;
+}
+function resetDraft(){
+  clearPendingBackground();
+  creatingCalendar=false;drafts.clear();activeDay=1;activeSection='recipientForm';
+  display(null);
+}
+function goToChoices(panel=''){
+  if(hasEdits()&&!confirm('Discard your unsaved edits and return to the book options?'))return;
+  resetDraft();showChoices(panel);
+  requestAnimationFrame(()=>el(panel==='template'?'templateLibrary':panel==='open'?'library':'bookStartTitle').focus());
+}
+el('backToBookOptions').onclick=()=>goToChoices();
+el('startNewBook').onclick=()=>{
+  resetDraft();creatingCalendar=true;showEditor();showSection('recipientForm');updatePreviewContext();
+  requestAnimationFrame(()=>el('recipientEmail').focus());
+};
+el('startOpenBook').onclick=()=>{el('library').value='';showChoices('open');el('library').focus()};
+el('startFromTemplate').onclick=()=>{el('templateLibrary').value='';showChoices('template');el('templateLibrary').focus()};
+document.querySelectorAll('.choiceBack').forEach(button=>button.onclick=()=>{showChoices();el('bookStartTitle').focus()});
+el('changeTemplate').onclick=()=>goToChoices('template');
+el('library').onchange=el('templateLibrary').onchange=refreshChoices;
+async function open(id){
+  if(!id)return;
+  const c=await api(id);
+  resetDraft();activeSection='recipientForm';display(c);showEditor();status.textContent='';
+  requestAnimationFrame(()=>el('recipientEmail').focus());
+}
+el('openBook').onclick=()=>work(()=>open(el('library').value));
+el('duplicateTemplate').onclick=()=>work(async()=>{
+  const id=el('templateLibrary').value;
+  if(!id)throw Error('Choose a saved book as a template.');
+  const source=await api(id);
+  resetDraft();creatingCalendar=true;templateSource=source;
+  el('recipientEmail').value=el('recipientName').value=el('senderName').value=el('dedication').value='';
+  el('categories').value=formatInterests(source.interests||[]);el('categories').disabled=true;
+  el('pageCount').value=String(source.doors.length);el('pageCount').disabled=true;
+  const menu=el('calBg');
+  if(!Array.from(menu.options).some(o=>o.value===source.background)){
+    const legacy=new Option(source.background,source.background);legacy.dataset.legacy='true';menu.add(legacy);
+  }
+  menu.value=source.background;
+  calendarBaseline=JSON.stringify(values(calendarFields));
+  showEditor();showSection('recipientForm');
+  el('templateDraftNotice').hidden=false;
+  el('templateDraftMessage').textContent='You’re creating a separate book from “'+bookLabel(source)+'”. The original will stay unchanged.';
+  el('build').textContent='Create book from template';
+  updatePreviewContext();previewArt();
+  status.textContent='Enter the new recipient details and save to create the copy.';
+  requestAnimationFrame(()=>el('recipientEmail').focus());
 });
 el('deleteCalendar').onclick=()=>{
   const selected=current;
   if(!selected||busy)return;
-  if(!confirm('Delete the calendar for '+selected.email+' ('+selected.id.slice(-6)+') and its uploaded photos? Both shared links will stop working.'))return;
+  if(!confirm('Delete the book for '+selected.email+' ('+selected.id.slice(-6)+') and its uploaded photos? Both shared links will stop working.'))return;
   work(async()=>{
     await api(selected.id,{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({version:selected.version})});
-    Array.from(el('library').options).find(option=>option.value===selected.id)?.remove();
-    creatingCalendar=false;display(null);el('recipientEmail').focus();
-    status.textContent='Calendar deleted for '+selected.email+'.';
+    for(const menu of [el('library'),el('templateLibrary')])Array.from(menu.options).find(option=>option.value===selected.id)?.remove();
+    resetDraft();showChoices();
+    status.textContent='Book deleted for '+selected.email+'.';
   });
 };
 async function uploadCustomBackground(file){
@@ -280,7 +371,7 @@ el('customBackgroundFile').onchange=event=>{
   if(pendingBackgroundUrl)URL.revokeObjectURL(pendingBackgroundUrl);
   pendingBackgroundUrl=URL.createObjectURL(file);
   previewArt();
-  el('customBackgroundStatus').textContent=current?'Uploading your background…':'Your image will upload when you create the calendar.';
+  el('customBackgroundStatus').textContent=current?'Uploading your background…':'Your image will upload when you create the book.';
   if(current)work(async()=>{
     const saved=await uploadCustomBackground(file);
     pendingBackgroundFile=null;URL.revokeObjectURL(pendingBackgroundUrl);pendingBackgroundUrl='';
@@ -288,15 +379,16 @@ el('customBackgroundFile').onchange=event=>{
   });
 };
 el('clearCustomBackground').onclick=()=>work(async()=>{
-  if(!current)return;
+  if(!current){clearPendingBackground();if(templateSource)clearTemplateCover=true;previewArt();status.textContent='Using the selected cover.';return}
   const saved=await api(current.id,post({clearCustomBackground:true,version:current.version}),undefined,{background:'1'});
   display(saved);status.textContent='Using the selected background scene.';
 });
 el('recipientForm').onsubmit=e=>{e.preventDefault();work(async()=>{
-  status.textContent='Finding content and preparing the calendar…';
+  status.textContent=templateSource?'Copying the template pages and artwork…':'Finding content and preparing the book…';
   const data={recipientName:el('recipientName').value,senderName:el('senderName').value,dedication:el('dedication').value,email:el('recipientEmail').value,interests:parseInterests(el('categories').value),background:el('calBg').value,version:current?.version,pageCount:Number(el('pageCount').value)};
   const creating=!current;
-  display(await api(current?.id,post(data)));
+  const saved=templateSource?await api(templateSource.id,post({...data,version:templateSource.version,clearCustomBackground:clearTemplateCover||Boolean(pendingBackgroundFile)}),undefined,{clone:'1'}):await api(current?.id,post(data));
+  display(saved);
   if(creating){showSection('windowSection');requestAnimationFrame(()=>el('editDay').focus())}
   if(pendingBackgroundFile){
     el('customBackgroundStatus').textContent='Uploading your background…';
@@ -368,7 +460,7 @@ function saveWindow(selection){
     else drafts.delete(activeDay);
     display(saved);
     if(pendingCalendar){applyValues(calendarFields,pendingCalendar);previewArt()}
-    status.textContent=selection?'Selected animation saved to this window.':'Personal note saved.';
+    status.textContent=selection?'Selected animation saved to this page.':'Personal note saved.';
   });
 }
 el('doorForm').onsubmit=e=>{e.preventDefault();saveWindow(null)};
@@ -395,8 +487,8 @@ api().then(async data=>{
     group.append(...scenes.map(scene=>new Option(scene,scene)));return group;
   }));
   
-  for(const c of data.calendars)el('library').add(new Option(c.email+' · '+c.id.slice(-6),c.id));
+  for(const c of data.calendars)addBookOption(c);
   const edit=params.get('edit');
-  if(edit && data.calendars.some(c=>c.id===edit))await open(edit);else display(null);
+  if(edit && data.calendars.some(c=>c.id===edit))await open(edit);else{resetDraft();showChoices()}
 }).catch(e=>{studio.hidden=false;status.textContent=e.message});
 })();
