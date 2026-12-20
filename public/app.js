@@ -3,7 +3,7 @@ if(params.get('embed')==='1' && (params.get('book')||params.get('calendar')))doc
 const recipient=params.get('calendar')||params.get('book'),role=params.has('admin')?'admin':'guest',headers={Authorization:'Bearer '+(recipient||(role==='admin'?'session':''))};
 const street=document.querySelector('.street'),defaultCalendarScene='Midnight library';
 const specialCovers={'Midnight library':'midnight','Botanical ivory':'botanical','Rose gold celebration':'rose','Ocean blue':'ocean'};
-function coverUrl(name){if(name==='Twelve Days of Christmas')name='Cotswold Christmas';return specialCovers[name]?'/covers/'+specialCovers[name]+'.svg':artUrl+'/hd/'+themeImage(name)+'.webp'}
+function coverUrl(name){if(name==='Twelve Days of Christmas')return '/seasonal/twelve-days/cover.webp';return specialCovers[name]?'/covers/'+specialCovers[name]+'.svg':artUrl+'/hd/'+themeImage(name)+'.webp'}
 function themeImage(name){return ({'Dickensian London':'carol','Victorian Christmas market':'market','Snowy coaching inn':'inn'})[name]||(name?'scenes/'+name.toLowerCase().replace(/[^a-z0-9]+/g,'-'):'carol')}
 function mediaUrl(media,thumb=false){return !media?'':media.scene?(specialCovers[media.scene]?coverUrl(media.scene):artUrl+'/'+themeImage(media.scene)+'.webp'):'https://media.giphy.com/media/'+encodeURIComponent(media.id)+(thumb?'/200w_s.gif':'/giphy.gif')}
 let studioCalendarId='',studioPreviewKind='sample',pageCount=6,state={},page=0,seq=0,photoUrl='',touchX=0;
@@ -14,22 +14,23 @@ function node(tag,cls,text){const n=document.createElement(tag);if(cls)n.classNa
 function btn(text,cls,fn){const b=node('button',cls,text);b.type='button';b.onclick=fn;return b}
 const val=(id,key)=>role==='admin'?el(id).value:state[key]||'';
 const festiveTheme='Twelve Days of Christmas';
+const festiveScenes=['village','woodland','market'].map(name=>'/seasonal/twelve-days/'+name+'.webp');
 let festiveIndex=0,festiveTimer=0,festiveRequest=0;
 function isFestive(){return !!recipient&&state.background===festiveTheme&&!state.customBackground}
 function setFestiveScene(index){
  if(!isFestive())return;
- const list=state.backgrounds||['Cotswold Christmas'];if(!list.length)return;
+ const list=festiveScenes;
  festiveIndex=(index+list.length)%list.length;
- const url=coverUrl(list[festiveIndex]),request=++festiveRequest;
- const preload=new Image();preload.onload=()=>{if(request!==festiveRequest)return;street.style.setProperty('--street','url("'+url+'")');const stage=document.querySelector('.festive-scenery');if(stage){const active=stage.querySelector('.active'),next=stage.querySelector('.festive-layer:not(.active)');next.style.backgroundImage='linear-gradient(180deg,#08192ba6,#08192b8f),url("'+url+'")';next.classList.add('active');active.classList.remove('active')}};preload.src=url;
+ const url=list[festiveIndex],request=++festiveRequest;
+ const preload=new Image();preload.onload=()=>{if(request!==festiveRequest)return;const stage=document.querySelector('.festive-scenery');if(stage){const active=stage.querySelector('.active'),next=stage.querySelector('.festive-layer:not(.active)');next.style.backgroundImage='linear-gradient(180deg,#08192b40,#08192b25),url("'+url+'")';next.classList.add('active');active.classList.remove('active')}};preload.src=url;
 }
 function setupFestive(){
  if(!isFestive())return;document.body.classList.add('festive-twelve');
  const stage=node('div','festive-scenery');stage.setAttribute('aria-hidden','true');stage.append(node('div','festive-layer active'),node('div','festive-layer'),node('div','festive-snow'));document.body.prepend(stage);
  setFestiveScene(0);
- if(!matchMedia('(prefers-reduced-motion: reduce)').matches)festiveTimer=setInterval(()=>{if(page===0&&document.visibilityState==='visible'&&!activeTurn)setFestiveScene(festiveIndex+1)},9000);
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)festiveTimer=setInterval(()=>{if(document.visibilityState==='visible'&&!activeTurn)setFestiveScene(festiveIndex+1)},9000);
 }
-function createCover(){const name=val('recipientName','recipientName'),sender=val('senderName','senderName');const cover=btn('','book-cover',()=>showPage(1));cover.setAttribute('aria-label',pageCount===1?'Open greeting card':'Open book');for(const c of ['tl','tr','bl','br'])cover.append(node('span','corner '+c,'✦'));const panel=node('span','cover-panel');panel.append(node('span','cover-kicker',isFestive()?'A FESTIVE ANIMAL COLLECTION':pageCount===1?'A PERSONAL GREETING':'A PERSONAL COLLECTION'),node('span','cover-title',isFestive()?'The Twelve Days of Christmas':name?'For '+name:pageCount===1?'Especially for you':'A little book of joy'),node('span','ornament','❧'),node('span','cover-caption',isFestive()?(name?'For '+name:'Made especially for you'):sender||'Made especially for you'),node('span','cover-open',pageCount===1?'Open your card  →':'Open your book  →'));cover.append(panel);return cover}
+function createCover(){const name=val('recipientName','recipientName'),sender=val('senderName','senderName');const cover=btn('','book-cover',()=>showPage(1));cover.setAttribute('aria-label',pageCount===1?'Open greeting card':'Open book');for(const c of ['tl','tr','bl','br'])cover.append(node('span','corner '+c,'✦'));const panel=node('span','cover-panel');panel.append(node('span','cover-kicker',isFestive()?'A CHRISTMAS STORY':pageCount===1?'A PERSONAL GREETING':'A PERSONAL COLLECTION'),node('span','cover-title',isFestive()?'The Twelve Days of Christmas':name?'For '+name:pageCount===1?'Especially for you':'A little book of joy'),node('span','ornament','❧'),node('span','cover-caption',isFestive()?(name?'For '+name:'Made especially for you'):sender||'Made especially for you'),node('span','cover-open',pageCount===1?'Open your card  →':'Open your book  →'));cover.append(panel);return cover}
 function renderBook(){
  ++seq;if(photoUrl){URL.revokeObjectURL(photoUrl);photoUrl=''}
  const grid=el('grid');grid.replaceChildren();const shell=node('div','book-shell '+(pageCount===1?'card-shell':'')),object=node('div','book-object '+(page?'is-open':'is-closed'));
@@ -133,3 +134,4 @@ el('grid').addEventListener('touchstart',e=>{touchX=e.changedTouches[0].clientX}
 for(const id of ['recipientName','senderName','dedication'])el(id).addEventListener('input',()=>{if(page)showPage(page,false);else renderBook()});
 async function start(){if(role==='admin'){const r=await fetch('/api/owner?action=status',{cache:'no-store'});if(!r.ok)throw Error('Book studio is not configured.');const s=await r.json();if(!s.loggedIn){location.replace('/owner.html');return}el('adminHome').hidden=false;el('adminHome').onclick=()=>location.assign('/');el('studioLogout').hidden=false;el('studioLogout').onclick=async()=>{const r=await fetch('/api/owner?action=logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});if(r.ok)location.replace('/owner.html')}}else if(recipient){const r=await fetch('/api/recipients',{headers,cache:'no-store'});if(!r.ok)throw Error('This invitation is unavailable or has been deleted.');state=await r.json();pageCount=state.unlocked||6;street.style.setProperty('--street','url("'+(state.customBackgroundUrl||coverUrl(state.background))+'")');setupFestive();document.querySelector('.mast h1').textContent=state.recipientName?'A gift for '+state.recipientName:'A gift for you';if(state.preview&&params.get('embed')!=='1'){el('adminHome').hidden=false;el('adminHome').onclick=()=>location.assign('/#admin=session&edit='+encodeURIComponent(recipient.split('.')[0]))}}else{el('samplePicker').hidden=false;const p=document.querySelector('.mast p');p.hidden=false;p.textContent='Create a beautifully illustrated book or animated greeting card, filled with the things they love.'}renderBook()}
 renderBook();start().catch(e=>{el('hint').hidden=false;el('hint').textContent=e.message;el('grid').hidden=true});
+

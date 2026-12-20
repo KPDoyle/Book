@@ -131,3 +131,44 @@ body.embedded-book .mast h1{font-size:clamp(30px,5vw,54px)}
 
 /* Twelve Days theme: book-specific moving winter scenery. */
 body.festive-twelve{isolation:isolate;background:#0b2036}.festive-scenery{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}.festive-layer{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;transition:opacity 1.5s ease-in-out}.festive-layer.active{opacity:1}.festive-snow{position:absolute;inset:-100px 0 0;opacity:.65;background-image:radial-gradient(circle,#fff 1.7px,transparent 2.8px),radial-gradient(circle,#fff9 1.2px,transparent 2.2px),radial-gradient(circle,#ffefca 2px,transparent 3px);background-size:89px 103px,137px 119px,239px 201px;background-position:7px 9px,40px 57px,80px 20px;animation:festiveSnow 16s linear infinite}.festive-twelve .book-cover .cover-title{font-size:clamp(30px,5.4vw,53px)}.festive-twelve .book-cover .cover-panel{background:#08182db8}.festive-twelve .mast{text-shadow:0 2px 12px #061525}.festive-twelve .book-shell{filter:drop-shadow(0 4px 20px #0c172b88)}@keyframes festiveSnow{to{transform:translateY(103px) translateX(25px)}}@media(prefers-reduced-motion:reduce){.festive-layer{transition:none}.festive-snow{animation:none}}
+
+
+/* Twelve Days: bespoke illustrated cover and animal-filled Christmas panoramas. */
+.festive-twelve .book-cover{
+  align-items:start;justify-items:center;padding:6% 8% 8%;
+  background-image:linear-gradient(180deg,#06182b20,transparent 45%),var(--street);
+  background-position:center bottom;background-size:100% 100%!important;
+}
+.festive-twelve .book-cover .cover-panel{
+  min-width:0;width:100%;gap:6px;padding:5px 3px 10px;
+  background:none;border:0;box-shadow:none;backdrop-filter:none;
+  text-shadow:0 2px 4px #041323,0 0 12px #041323,0 0 20px #041323;
+  position:relative;z-index:2;
+}
+.festive-twelve .book-cover .cover-title{font-size:clamp(24px,4.1vw,46px);line-height:1.03;text-wrap:balance}
+.festive-twelve .book-cover .cover-kicker{font-size:clamp(8px,1vw,11px);letter-spacing:.16em}
+.festive-twelve .book-cover .cover-caption{font-size:clamp(12px,1.7vw,20px)}
+.festive-twelve .book-cover .cover-open{font-size:clamp(8px,1vw,11px);letter-spacing:.05em}
+.festive-twelve .book-cover .ornament{display:none}
+.festive-twelve .book-cover:after{
+  inset:-103px 0 0;z-index:1;opacity:.8;
+  background-image:radial-gradient(circle,#fff 1px,transparent 2.2px),radial-gradient(circle,#fff9 1.6px,transparent 2.7px);
+  background-position:4px 7px,31px 24px;background-size:71px 89px,117px 103px;
+  animation:festiveSnow 13s linear infinite;
+}
+.festive-twelve .festive-snow{opacity:.84;animation-duration:12s}
+.festive-twelve .festive-layer{background-repeat:no-repeat;background-color:#0b2036}
+@media(min-aspect-ratio:4/3){.festive-twelve .festive-layer{background-size:100% 100%}}
+@media(max-aspect-ratio:4/3){
+  .festive-twelve .festive-layer{background-size:100% auto;background-position:center top}
+  .festive-twelve .festive-scenery{background:#0b2036 url('/seasonal/twelve-days/cover.webp') center bottom/cover no-repeat}
+  .festive-twelve .festive-layer{background-color:transparent}
+}
+@media(max-width:540px){
+  .festive-twelve .book-object.is-closed{width:50%;aspect-ratio:auto;min-height:310px}
+  .festive-twelve .book-object.is-closed .book-cover{padding:6% 9%}
+  .festive-twelve .book-object.is-closed .cover-panel{gap:3px;padding:4px 2px}
+  .festive-twelve .book-object.is-closed .cover-title{font-size:clamp(17px,4.5vw,26px)}
+  .festive-twelve .book-object.is-closed .cover-caption{font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){.festive-twelve .book-cover:after,.festive-twelve .festive-snow{animation:none}}
