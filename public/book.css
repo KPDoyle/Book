@@ -172,3 +172,7 @@ body.festive-twelve{isolation:isolate;background:#0b2036}.festive-scenery{positi
   .festive-twelve .book-object.is-closed .cover-caption{font-size:13px}
 }
 @media(prefers-reduced-motion:reduce){.festive-twelve .book-cover:after,.festive-twelve .festive-snow{animation:none}}
+/* Keep page navigation legible over bright, detailed winter scenes. */
+.festive-twelve .book-counter{background:#071a2de8;color:#fff0c7;border:1px solid #c8a974;border-radius:30px;padding:8px 14px}
+.festive-twelve .page-dot:not([aria-current="page"]){background:#0a2138e8;color:#fff0c7;border-color:#c8a974}
+.festive-twelve footer,.festive-twelve header{text-shadow:0 1px 4px #071a2d,0 0 12px #071a2d}
