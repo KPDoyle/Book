@@ -259,7 +259,14 @@ function updatePhotoTile(day,src){
     else tile.style.setProperty('--uploaded-photo','url("'+src+'")');
   }
 }
+el('experienceOpen').onclick=()=>{
+  if(!current||busy)return;
+  if(hasEdits()){status.textContent='Save your current details and notes before editing the experience.';return}
+  PostExperienceStudio.open({gift:current,product:'book',day:activeDay,onSaved:updated=>{display(updated);status.textContent='Experience saved.'}});
+};
 function display(c){
+  el('experienceEntry').hidden=!c;
+
   gridRevision++;
   if(current?.id!==(c?.id||undefined)){
     photoRequest++;showPhoto(null);
@@ -341,6 +348,7 @@ function refreshChoices(){
   el('duplicateTemplate').disabled=!el('templateLibrary').value;
 }
 function showChoices(panel=''){
+  el('experienceEntry').hidden=true;
   el('backToBookOptions').hidden=true;
   el('bookStart').hidden=Boolean(panel);
   el('openBookPanel').hidden=panel!=='open';
