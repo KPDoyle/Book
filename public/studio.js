@@ -221,6 +221,9 @@ function door(){
   el('nextDay').disabled=activeDay===current.doors.length;
   el('mediaHeading').textContent='Page '+activeDay+' · Page content';
   el('saveNote').disabled=!drafts.has(activeDay);
+  const experience=current.experience||{},activity=experience.activities?.[activeDay],recording=experience.media?.[activeDay];
+  const descriptions={quiz:'Personal quiz',memory:'Memory matching',jigsaw:'Picture puzzle',hunt:'Hidden stars'};
+  el('pageExperienceStatus').textContent=[activity?descriptions[activity.type]:'No activity',recording?'Recording saved':'No recording'].join(' · ');
   const d=current.doors[activeDay-1];
   loadPhoto(current.id,activeDay);
   el('dayNote').value=d.note||'';
@@ -259,11 +262,13 @@ function updatePhotoTile(day,src){
     else tile.style.setProperty('--uploaded-photo','url("'+src+'")');
   }
 }
-el('experienceOpen').onclick=()=>{
+function openExperience(tab){
   if(!current||busy)return;
   if(hasEdits()){status.textContent='Save your current details and notes before editing the experience.';return}
-  PostExperienceStudio.open({gift:current,product:'book',day:activeDay,onSaved:updated=>{display(updated);status.textContent='Experience saved.'}});
-};
+  PostExperienceStudio.open({gift:current,product:'book',day:activeDay,tab,onSaved:updated=>{display(updated);status.textContent='Experience saved.'}});
+}
+el('experienceOpen').onclick=()=>openExperience('activities');
+el('pageExperienceOpen').onclick=()=>openExperience('activities');
 function display(c){
   el('experienceEntry').hidden=!c;
 
@@ -315,8 +320,8 @@ function display(c){
   for(const [day,src] of doorPhotos)updatePhotoTile(day,src);
   loadGridPhotos();
   const url=shareOrigin+'/#book='+c.invite;
-  el('inviteUrl').value=url;el('previewInvite').href='/#book='+c.test+'&preview=1';
-  sharePreviewLink='/#book='+c.test+'&preview=1&embed=1&v='+encodeURIComponent(c.version);
+  el('inviteUrl').value=url;el('previewInvite').href='/?v='+encodeURIComponent(c.version||'')+'#book='+c.test+'&preview=1';
+  sharePreviewLink='/?v='+encodeURIComponent(c.version||'')+'#book='+c.test+'&preview=1&embed=1';
   if(activeSection==='shareSection')el('sharePreviewFrame').src=sharePreviewLink;
   el('openStudioPreview').href=el('previewInvite').href;
   el('previewInvite').target='_blank';el('previewInvite').rel='noopener';
@@ -585,7 +590,7 @@ el('recipientPhoto').onchange=e=>{const file=e.target.files[0];if(!file)return;c
       thumb.getContext('2d').drawImage(previewImage,0,0,thumb.width,thumb.height);
       updatePhotoTile(activeDay,thumb.toDataURL('image/jpeg',.8));
     }
-    sharePreviewLink='/#book='+current.test+'&preview=1&embed=1&v='+encodeURIComponent(current.version);
+    sharePreviewLink='/?v='+encodeURIComponent(current.version||'')+'#book='+current.test+'&preview=1&embed=1';
     el('sharePreviewFrame').removeAttribute('src');
     el('recipientFilename').textContent='Saved: '+file.name;status.textContent='';
   }catch(error){await loadPhoto(current.id,activeDay);el('recipientFilename').textContent='Upload failed. Choose the photo again to retry.';throw error}finally{URL.revokeObjectURL(src);el('recipientPhoto').value=''}
