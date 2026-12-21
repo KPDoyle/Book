@@ -190,3 +190,55 @@ body.art-backdrop{isolation:isolate;background:#152b38}
 .art-backdrop .page-dot:not([aria-current="page"]){background:#0a2138e8;color:#fff0c7;border-color:#c8a974}
 .art-backdrop-credit{display:block;width:fit-content;max-width:100%;margin:0 auto 14px;color:#f9e8c5;font:italic 12px/1.45 Georgia,serif;letter-spacing:0;text-decoration:underline;text-underline-offset:3px;background:#0b2137ce;padding:5px 12px;border-radius:14px}
 @media(max-width:540px){.art-backdrop-scene{background-position:center 55%}.art-backdrop .book-counter{padding:6px 9px}}
+
+/* Individually illustrated gifts from the traditional carol, on top of the original fine art. */
+body.twelve-art-edition{isolation:isolate}
+.carol-motif{display:block;flex-shrink:0;aspect-ratio:1;overflow:hidden;background-image:url('/art/twelve-days-gifts.webp');background-size:400% 300%;background-position:var(--motif-x,0%) var(--motif-y,0%);background-repeat:no-repeat;background-color:#f8edda;border-radius:50%;border:1px solid #caa96b}
+.carol-cover .cover-panel{gap:8px;padding:14px 10px;background:#08182de3;box-shadow:0 0 0 4px #192b3fbb,0 0 0 5px #b49a62}
+.carol-cover .cover-kicker{letter-spacing:.15em;font-size:clamp(8px,1.25vw,10px)}
+.carol-cover .cover-title{font-size:clamp(27px,4.1vw,45px);line-height:1.01;letter-spacing:-.015em}
+.carol-cover-emblem{width:clamp(46px,6.7vw,83px);box-shadow:0 0 0 3px #c2a47455}
+.carol-cover .cover-caption{font-size:clamp(17px,2.4vw,24px);line-height:1}
+.carol-cover-from{font:italic 600 15px/1.2 var(--serif);color:#e5c68d}
+.carol-cover .cover-open{margin-top:5px;letter-spacing:.08em}
+.carol-page-emblem{border-radius:20%;width:min(155px,56%);margin:14px 0 5px;box-shadow:0 0 0 4px #c7a66c25,0 8px 18px #92693b22}
+.carol-leaf .carol-gift-title{font-size:clamp(26px,4.2vw,47px);line-height:1.05;margin:11px 0 8px;text-wrap:balance}
+.carol-rule{font-size:16px;display:flex;align-items:center;gap:9px;color:#a48147;width:65%;justify-content:center;margin:9px 0 14px}
+.carol-rule::before,.carol-rule::after{content:'';height:1px;background:#aa8b5766;flex:1}
+.carol-personal-to{font:600 16px/1.25 var(--serif);color:#654d31;margin:0 0 2px}
+.carol-leaf .leaf-message{font-size:clamp(16px,2vw,23px);margin:4px 0}
+.carol-leaf .leaf-signature{font-size:clamp(14px,2vw,21px)}
+.carol-surround{pointer-events:none}
+.carol-rail{display:flex;gap:clamp(6px,1.1vh,12px);align-items:center}
+.carol-medallion{position:relative;display:grid;place-items:center;border-radius:50%;padding:3px;background:#172c3dcc;box-shadow:0 2px 9px #07152588;border:1px solid #c7ac79;transition:box-shadow .35s,border-color .35s,transform .35s}
+.carol-medallion .carol-motif{width:clamp(37px,4.4vw,59px);opacity:.88}
+.carol-medallion-number{position:absolute;bottom:-2px;right:-2px;min-width:18px;height:18px;display:grid;place-items:center;background:#142c40;color:#fff0c7;border:1px solid #e1c58a;border-radius:50%;font:600 10px/1 system-ui,sans-serif}
+.carol-medallion.is-current{transform:scale(1.13);border-color:#f9e5a5;box-shadow:0 0 0 2px #f9da8a77,0 0 15px #fbce7277}
+.carol-medallion.is-current .carol-motif{opacity:1}
+@media(min-width:1024px){
+ .carol-surround{position:fixed;z-index:2;inset:clamp(140px,20vh,220px) clamp(13px,3vw,58px) auto;display:flex;justify-content:space-between}
+ .carol-rail{flex-direction:column}
+}
+@media(max-width:1023px){
+ .carol-surround{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin:4px auto 1px;max-width:540px;position:relative}
+ .carol-rail{justify-content:center;gap:6px}
+ .carol-medallion .carol-motif{width:clamp(23px,5.4vw,37px)}
+ .carol-medallion-number{min-width:14px;height:14px;font-size:8px}
+}
+@media(max-width:540px){
+ .twelve-art-edition .book-object.is-closed{min-height:340px;width:50%}
+ .twelve-art-edition .book-object.is-closed .carol-cover .cover-panel{gap:6px;padding:9px 3px}
+ .twelve-art-edition .book-object.is-closed .carol-cover .cover-title{font-size:clamp(18px,4.5vw,26px);line-height:1.02}
+ .twelve-art-edition .book-object.is-closed .carol-cover .cover-kicker{font-size:7px;letter-spacing:.07em}
+ .twelve-art-edition .book-object.is-closed .carol-cover .cover-caption{font-size:14px}
+ .carol-cover-from{font-size:12px}
+ .carol-page-emblem{width:min(90px,70%);margin:9px 0 3px}
+ .carol-leaf .carol-gift-title{font-size:clamp(18px,4.9vw,26px);margin:6px 0}
+ .carol-rule{margin:5px 0 7px}
+ .carol-personal-to{font-size:13px}
+ .carol-leaf .leaf-message{font-size:clamp(14px,3.5vw,19px)}
+ .carol-leaf .leaf-signature{font-size:14px}
+ .carol-surround{max-width:320px;gap:8px}
+ .carol-rail{gap:10px}
+}
+@media(prefers-reduced-motion:reduce){.carol-medallion{transition:none}}

@@ -17,6 +17,28 @@ const festiveTheme='Twelve Days of Christmas';
 const festiveScenes=['village','woodland','market'].map(name=>'/seasonal/twelve-days/'+name+'.webp');
 let festiveIndex=0,festiveTimer=0,festiveRequest=0;
 function isFestive(){return !!recipient&&state.background===festiveTheme&&!state.customBackground}
+const carolGifts=['A Partridge in a Pear Tree','Two Turtle Doves','Three French Hens','Four Calling Birds','Five Gold Rings','Six Geese a-Laying','Seven Swans a-Swimming','Eight Maids a-Milking','Nine Ladies Dancing','Ten Lords a-Leaping','Eleven Pipers Piping','Twelve Drummers Drumming'];
+function isTwelveArt(){return !!recipient&&pageCount===12&&state.experience?.settings?.edition==='twelve-days-art'}
+function carolMotif(day,extra=''){
+ const symbol=node('span','carol-motif '+extra);symbol.setAttribute('aria-hidden','true');
+ const i=day-1;symbol.style.setProperty('--motif-x',(i%4)*100/3+'%');symbol.style.setProperty('--motif-y',Math.floor(i/4)*50+'%');
+ return symbol;
+}
+function setupCarolArt(){
+ if(!isTwelveArt())return;
+ document.body.classList.add('twelve-art-edition');
+ const surround=node('div','carol-surround');surround.setAttribute('aria-hidden','true');
+ for(let side=0;side<2;side++){
+  const rail=node('div','carol-rail');
+  for(let i=side*6+1;i<=side*6+6;i++){const item=node('div','carol-medallion');item.dataset.day=String(i);item.title=carolGifts[i-1];item.append(carolMotif(i),node('span','carol-medallion-number',String(i)));rail.append(item)}
+  surround.append(rail)
+ }
+ document.querySelector('.mast').after(surround);
+}
+function highlightCarolArt(){
+ if(!isTwelveArt())return;
+ document.querySelectorAll('.carol-medallion').forEach(item=>item.classList.toggle('is-current',Number(item.dataset.day)===page));
+}
 function artBackdropSelected(){return !!recipient&&state.experience?.settings?.backdrop==='frozen-river'}
 function setupArtBackdrop(){
  if(!artBackdropSelected())return;
@@ -42,15 +64,25 @@ function setupFestive(){
  setFestiveScene(0);
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)festiveTimer=setInterval(()=>{if(document.visibilityState==='visible'&&!activeTurn)setFestiveScene(festiveIndex+1)},9000);
 }
-function createCover(){const name=val('recipientName','recipientName'),sender=val('senderName','senderName');const cover=btn('','book-cover',()=>showPage(1));cover.setAttribute('aria-label',pageCount===1?'Open greeting card':'Open book');for(const c of ['tl','tr','bl','br'])cover.append(node('span','corner '+c,'✦'));const panel=node('span','cover-panel');panel.append(node('span','cover-kicker',isFestive()?'A CHRISTMAS STORY':pageCount===1?'A PERSONAL GREETING':'A PERSONAL COLLECTION'),node('span','cover-title',isFestive()?'The Twelve Days of Christmas':name?'For '+name:pageCount===1?'Especially for you':'A little book of joy'),node('span','ornament','❧'),node('span','cover-caption',isFestive()?(name?'For '+name:'Made especially for you'):sender||'Made especially for you'),node('span','cover-open',pageCount===1?'Open your card  →':'Open your book  →'));cover.append(panel);return cover}
+function createCover(){const name=val('recipientName','recipientName'),sender=val('senderName','senderName');const cover=btn('','book-cover',()=>showPage(1));cover.setAttribute('aria-label',pageCount===1?'Open greeting card':'Open book');for(const c of ['tl','tr','bl','br'])cover.append(node('span','corner '+c,'✦'));const panel=node('span','cover-panel');
+ if(isTwelveArt()){
+  cover.classList.add('carol-cover');
+  panel.append(node('span','cover-kicker','A WINTER ART COLLECTION'),carolMotif(1,'carol-cover-emblem'),node('span','cover-title','The Twelve Days of Christmas'),node('span','cover-caption',name?'For '+name:'Especially for you'),node('span','carol-cover-from',sender?'From '+sender:''),node('span','cover-open','Open your book →'));
+  cover.append(panel);return cover;
+ }
+ panel.append(node('span','cover-kicker',isFestive()?'A CHRISTMAS STORY':pageCount===1?'A PERSONAL GREETING':'A PERSONAL COLLECTION'),node('span','cover-title',isFestive()?'The Twelve Days of Christmas':name?'For '+name:pageCount===1?'Especially for you':'A little book of joy'),node('span','ornament','❧'),node('span','cover-caption',isFestive()?(name?'For '+name:'Made especially for you'):sender||'Made especially for you'),node('span','cover-open',pageCount===1?'Open your card  →':'Open your book  →'));cover.append(panel);return cover}
 function renderBook(){
  ++seq;if(photoUrl){URL.revokeObjectURL(photoUrl);photoUrl=''}
  const grid=el('grid');grid.replaceChildren();const shell=node('div','book-shell '+(pageCount===1?'card-shell':'')),object=node('div','book-object '+(page?'is-open':'is-closed'));
  const name=val('recipientName','recipientName'),sender=val('senderName','senderName'),message=val('dedication','dedication');
  if(!page){object.append(createCover())}
- else{const spread=node('div','book-spread');spread.id='bookSpread';const left=node('section','book-leaf left-leaf'),right=node('section','book-leaf right-leaf');left.append(node('div','ornament','✧'),node('p','leaf-kicker',isFestive()?'DAY '+String(page).padStart(2,'0')+' OF CHRISTMAS':pageCount===1?'A LITTLE NOTE':'CHAPTER '+String(page).padStart(2,'0')),node('h2','leaf-heading',name?'For '+name:'Made for you'),node('p','leaf-message',message||'A little moment to make you smile.'),node('p','leaf-signature',sender),node('div','ornament','❧'));right.append(node('div','ornament','✧'),node('div','page-media'),node('p','page-note','Loading your surprise…'),node('span','page-number',pageCount===1?'':page+' / '+pageCount));spread.append(left,right);object.append(spread)}
- shell.append(object);const nav=node('nav','book-controls');nav.setAttribute('aria-label','Book navigation');const prev=btn(page===1?'← Cover':'← Previous','book-nav',()=>showPage(Math.max(0,page-1)));prev.disabled=!page;const count=node('span','book-counter',page?(pageCount===1?'Inside your card':'Page '+page+' of '+pageCount):(pageCount===1?'Greeting card':pageCount+' illustrated pages'));count.setAttribute('aria-live','polite');nav.append(prev,count,btn(!page?'Open →':page===pageCount?(pageCount===1?'Close card ↗':'Close book ↗'):'Next →','book-nav primary',()=>showPage(!page?1:page===pageCount?0:page+1)));shell.append(nav);
- if(page&&pageCount>1){const dots=node('div','page-dots');for(let i=1;i<=pageCount;i++){const b=btn(String(i),'page-dot',()=>showPage(i));b.setAttribute('aria-label','Page '+i);if(i===page)b.setAttribute('aria-current','page');dots.append(b)}shell.append(dots)}grid.append(shell);
+ else{const spread=node('div','book-spread');spread.id='bookSpread';const left=node('section','book-leaf left-leaf'),right=node('section','book-leaf right-leaf');
+ if(isTwelveArt()){
+  left.classList.add('carol-leaf');
+  left.append(node('p','leaf-kicker','DAY '+String(page).padStart(2,'0')+' OF CHRISTMAS'),carolMotif(page,'carol-page-emblem'),node('h2','leaf-heading carol-gift-title',carolGifts[page-1]),node('div','carol-rule','✦'),node('p','carol-personal-to',name?'For '+name:'Made for you'),node('p','leaf-message',message||'A little moment to make you smile.'),node('p','leaf-signature',sender));
+ }else left.append(node('div','ornament','✧'),node('p','leaf-kicker',isFestive()?'DAY '+String(page).padStart(2,'0')+' OF CHRISTMAS':pageCount===1?'A LITTLE NOTE':'CHAPTER '+String(page).padStart(2,'0')),node('h2','leaf-heading',name?'For '+name:'Made for you'),node('p','leaf-message',message||'A little moment to make you smile.'),node('p','leaf-signature',sender),node('div','ornament','❧'));right.append(node('div','ornament','✧'),node('div','page-media'),node('p','page-note','Loading your surprise…'),node('span','page-number',pageCount===1?'':page+' / '+pageCount));spread.append(left,right);object.append(spread)}
+ shell.append(object);const nav=node('nav','book-controls');nav.setAttribute('aria-label','Book navigation');const prev=btn(page===1?'← Cover':'← Previous','book-nav',()=>showPage(Math.max(0,page-1)));prev.disabled=!page;const count=node('span','book-counter',page?(pageCount===1?'Inside your card':'Page '+page+' of '+pageCount):(pageCount===1?'Greeting card':pageCount+(isTwelveArt()?' days · 12 paintings':' illustrated pages')));count.setAttribute('aria-live','polite');nav.append(prev,count,btn(!page?'Open →':page===pageCount?(pageCount===1?'Close card ↗':'Close book ↗'):'Next →','book-nav primary',()=>showPage(!page?1:page===pageCount?0:page+1)));shell.append(nav);
+ if(page&&pageCount>1){const dots=node('div','page-dots');for(let i=1;i<=pageCount;i++){const b=btn(String(i),'page-dot',()=>showPage(i));b.setAttribute('aria-label','Page '+i);if(i===page)b.setAttribute('aria-current','page');dots.append(b)}shell.append(dots)}grid.append(shell);highlightCarolArt();
 }
 // A turning sheet is a small articulated 3D mesh. Each strip is a
 // two-sided piece of the same page, with a moving bend and light.
@@ -144,6 +176,6 @@ async function showPage(n,animate=true){
 document.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]')||(role==='admin'&&document.querySelector('.street-scroll').hidden)||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.altKey||e.ctrlKey||e.metaKey)return;if(e.key==='ArrowRight'&&page<pageCount){e.preventDefault();showPage(page+1)}else if(e.key==='ArrowLeft'&&page>0){e.preventDefault();showPage(page-1)}});
 el('grid').addEventListener('touchstart',e=>{touchX=e.changedTouches[0].clientX},{passive:true});el('grid').addEventListener('touchend',e=>{const d=e.changedTouches[0].clientX-touchX;if(d< -45&&page<pageCount)showPage(page+1);else if(d>45&&page>0)showPage(page-1)},{passive:true});
 for(const id of ['recipientName','senderName','dedication'])el(id).addEventListener('input',()=>{if(page)showPage(page,false);else renderBook()});
-async function start(){if(role==='admin'){const r=await fetch('/api/owner?action=status',{cache:'no-store'});if(!r.ok)throw Error('Book studio is not configured.');const s=await r.json();if(!s.loggedIn){location.replace('/owner.html');return}el('adminHome').hidden=false;el('adminHome').onclick=()=>location.assign('/');el('studioLogout').hidden=false;el('studioLogout').onclick=async()=>{const r=await fetch('/api/owner?action=logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});if(r.ok)location.replace('/owner.html')}}else if(recipient){const r=await fetch('/api/recipients',{headers,cache:'no-store'});if(!r.ok)throw Error('This invitation is unavailable or has been deleted.');state=await r.json();pageCount=state.unlocked||6;street.style.setProperty('--street','url("'+(state.customBackgroundUrl||coverUrl(state.background))+'")');setupArtBackdrop();setupFestive();PostExperience.setup(state,{headers,preview:state.preview,key:recipient});document.querySelector('.mast h1').textContent=state.recipientName?'A gift for '+state.recipientName:'A gift for you';if(state.preview&&params.get('embed')!=='1'){el('adminHome').hidden=false;el('adminHome').onclick=()=>location.assign('/#admin=session&edit='+encodeURIComponent(recipient.split('.')[0]))}}else{el('samplePicker').hidden=false;PostExperience.addSample();const p=document.querySelector('.mast p');p.hidden=false;p.textContent='Create a beautifully illustrated book or animated greeting card, filled with the things they love.'}renderBook()}
+async function start(){if(role==='admin'){const r=await fetch('/api/owner?action=status',{cache:'no-store'});if(!r.ok)throw Error('Book studio is not configured.');const s=await r.json();if(!s.loggedIn){location.replace('/owner.html');return}el('adminHome').hidden=false;el('adminHome').onclick=()=>location.assign('/');el('studioLogout').hidden=false;el('studioLogout').onclick=async()=>{const r=await fetch('/api/owner?action=logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});if(r.ok)location.replace('/owner.html')}}else if(recipient){const r=await fetch('/api/recipients',{headers,cache:'no-store'});if(!r.ok)throw Error('This invitation is unavailable or has been deleted.');state=await r.json();pageCount=state.unlocked||6;street.style.setProperty('--street','url("'+(state.customBackgroundUrl||coverUrl(state.background))+'")');setupArtBackdrop();setupFestive();setupCarolArt();PostExperience.setup(state,{headers,preview:state.preview,key:recipient});document.querySelector('.mast h1').textContent=state.recipientName?'A gift for '+state.recipientName:'A gift for you';if(state.preview&&params.get('embed')!=='1'){el('adminHome').hidden=false;el('adminHome').onclick=()=>location.assign('/#admin=session&edit='+encodeURIComponent(recipient.split('.')[0]))}}else{el('samplePicker').hidden=false;PostExperience.addSample();const p=document.querySelector('.mast p');p.hidden=false;p.textContent='Create a beautifully illustrated book or animated greeting card, filled with the things they love.'}renderBook()}
 renderBook();start().catch(e=>{el('hint').hidden=false;el('hint').textContent=e.message;el('grid').hidden=true});
 

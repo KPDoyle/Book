@@ -47,3 +47,15 @@ test('art backdrop and snow are separate presentation choices and preserve cover
  assert.equal(applyExperience(next,{settings:{backdrop:'original'}}).experience.settings.weather,'snow');
  assert.throws(()=>applyExperience(c,{settings:{backdrop:'https://untrusted.example/image'}}),e=>e.status===400);
 });
+
+test('twelve days edition is an independent per-book setting preserving the fine-art collection',()=>{
+ const c={...gift(),doors:Array.from({length:12},(_,i)=>({note:'Art note '+i,media:{id:'art'+i},photoPath:'private/page'+i})),backgroundPath:'private/cover'};
+ const next=applyExperience(c,{settings:{edition:'twelve-days-art',weather:'snow',backdrop:'frozen-river'}});
+ assert.equal(publicExperience(next).settings.edition,'twelve-days-art');
+ assert.equal(cloneExperience(next).settings.edition,'twelve-days-art');
+ assert.equal(next.backgroundPath,c.backgroundPath);assert.deepEqual(next.doors,c.doors);
+ const after=applyExperience(next,{settings:{weather:'still'}});
+ assert.equal(after.experience.settings.edition,'twelve-days-art');
+ assert.throws(()=>applyExperience(c,{settings:{edition:'arbitrary-theme'}}),e=>e.status===400);
+ assert.throws(()=>applyExperience(gift(),{settings:{edition:'twelve-days-art'}}),e=>e.status===400);
+});
