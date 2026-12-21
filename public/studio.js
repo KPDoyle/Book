@@ -63,6 +63,7 @@ function showSection(id){
 }
 function navigateTo(id){
   if(id===activeSection)return;
+  if(focusPendingExperience())return;
   if(current&&(calendarChanged()||clearSavedCover||pendingBackgroundFile)){
     status.textContent='Save your book details before moving to another step.';
     showSection('recipientForm');requestAnimationFrame(()=>el('build').focus());return;
@@ -99,7 +100,7 @@ function updateBookEditStatus(){
   el('bookEditStatus').hidden=!dirty;
   el('bookEditStatus').textContent=dirty?'Unsaved book details. Save them before moving to another step.':'';
 }
-function hasEdits(){return drafts.size>0||Boolean(pendingBackgroundFile||clearTemplateCover||clearSavedCover)||(calendarBaseline&&calendarChanged())}
+function hasEdits(){return Boolean(PostExperienceStudio.firstDraft(current?.id))||drafts.size>0||Boolean(pendingBackgroundFile||clearTemplateCover||clearSavedCover)||(calendarBaseline&&calendarChanged())}
 window.addEventListener('beforeunload',event=>{if(hasEdits()){event.preventDefault();event.returnValue=''}});
 
 async function api(id,options={},day,extra={}){
@@ -221,9 +222,7 @@ function door(){
   el('nextDay').disabled=activeDay===current.doors.length;
   el('mediaHeading').textContent='Page '+activeDay+' · Page content';
   el('saveNote').disabled=!drafts.has(activeDay);
-  const experience=current.experience||{},activity=experience.activities?.[activeDay],recording=experience.media?.[activeDay];
-  const descriptions={quiz:'Personal quiz',memory:'Memory matching',jigsaw:'Picture puzzle',hunt:'Hidden stars'};
-  el('pageExperienceStatus').textContent=[activity?descriptions[activity.type]:'No activity',recording?'Recording saved':'No recording'].join(' · ');
+  renderPageExperience();
   const d=current.doors[activeDay-1];
   loadPhoto(current.id,activeDay);
   el('dayNote').value=d.note||'';
@@ -262,13 +261,50 @@ function updatePhotoTile(day,src){
     else tile.style.setProperty('--uploaded-photo','url("'+src+'")');
   }
 }
-function openExperience(tab){
+// Experience changes must not reset the note, photo selection, or cover drafts.
+function syncPageExperience(updated){
+  if(!current||updated.id!==current.id)throw Error('Reopen the saved book and try again.');
+  current={...updated,filled:updated.filled||current.filled};
+  const url='/?v='+encodeURIComponent(current.version||'')+'#book='+current.test+'&preview=1';
+  el('previewInvite').href=url;el('openStudioPreview').href=url;sharePreviewLink=url+'&embed=1';
+  if(activeSection==='shareSection')el('sharePreviewFrame').src=sharePreviewLink;
+  else el('sharePreviewFrame').removeAttribute('src');
+  return current;
+}
+function focusPendingExperience(){
+  const day=PostExperienceStudio.firstDraft(current?.id);
+  if(!day)return false;
+  showSection('windowSection');el('editDay').value=String(day);door();
+  status.textContent='Save the pending activity before moving to another step.';
+  requestAnimationFrame(()=>el('pageExperienceEditor').querySelector('.post-exp-inline-save')?.focus());
+  return true;
+}
+function renderPageExperience(){
+  if(!current)return;
+  const id=current.id,day=activeDay;
+  const source=()=>el('savedPhotoPreview').src||mediaUrl(current.doors[day-1].media);
+  PostExperienceStudio.mountPage({container:el('pageExperienceEditor'),gift:current,product:'book',day,source,headers,
+    save:async activity=>{
+      if(busy||current?.id!==id||activeDay!==day)throw Error('Please reopen this page and try again.');
+      busy=true;studio.inert=true;
+      try{
+        const saved=await api(id,post({activities:{[day]:activity},version:current.version}),undefined,{experience:'1'});
+        return syncPageExperience(saved);
+      }finally{studio.inert=false;busy=false}
+    },
+    onRecordings:()=>openExperience('recordings',true)
+  });
+}
+function openExperience(tab,onlyPage=false){
   if(!current||busy)return;
-  if(hasEdits()){status.textContent='Save your current details and notes before editing the experience.';return}
-  PostExperienceStudio.open({gift:current,product:'book',day:activeDay,tab,onSaved:updated=>{display(updated);status.textContent='Experience saved.'}});
+  if(!onlyPage&&hasEdits()){status.textContent='Save your current details and notes before editing whole-book experiences.';return}
+  PostExperienceStudio.open({gift:current,product:'book',day:activeDay,tab,onlyPage,onSaved:updated=>{
+    if(onlyPage){syncPageExperience(updated);renderPageExperience()}
+    else display(updated);
+    status.textContent='Experience saved.';
+  }});
 }
 el('experienceOpen').onclick=()=>openExperience('activities');
-el('pageExperienceOpen').onclick=()=>openExperience('activities');
 function display(c){
   el('experienceEntry').hidden=!c;
 
@@ -285,7 +321,7 @@ function display(c){
     const legacy=new Option(c.background+' (previous selection)',c.background);
     legacy.hidden=true;legacy.dataset.legacy='true';backgroundsMenu.add(legacy);
   }
-  if(!c||current?.id!==c.id)drafts.clear();
+  if(!c||current?.id!==c.id){PostExperienceStudio.discardDrafts(current?.id);drafts.clear()}
   updateDraftStatus();
   for(const field of ['recipientName','senderName','dedication'])el(field).value=c?.[field]||'';
   el('deleteCalendar').hidden=!c;
