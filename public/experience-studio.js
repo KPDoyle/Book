@@ -64,7 +64,7 @@
     const envelope=checkbox(g,'Open with an animated envelope and wax seal',s.envelope);
     const palette=label(g,'Envelope colour',options([['navy','Midnight blue'],['cranberry','Cranberry red'],['forest','Forest green'],['ivory','Cream & gold']],s.palette));
     const music=label(g,'Original instrumental ambience',options([['off','None'],['winter','Winter bells'],['garden','Garden piano'],['evening','Evening calm']],s.music));
-    const edition=model.doors.length===12?checkbox(g,'Twelve Days of Christmas art edition (cover, surroundings and one gift per page)',s.edition==='twelve-days-art'):null;
+    const edition=model.doors.length===12?checkbox(g,'Twelve Days of Christmas art edition (cover and one gift per page)',s.edition==='twelve-days-art'):null;
     const backdrop=label(g,'Background behind the book',options([['original','Keep original surroundings'],['frozen-river','Winter art · Sports on a Frozen River']],s.backdrop),'A separate backdrop. Your cover, page illustrations and personal notes stay unchanged.');
     const weather=label(g,'Animated atmosphere',options([['original','Keep original theme'],['snow','Falling snow'],['blossom','Drifting petals'],['fireflies','Fireflies'],['still','Still scenery']],s.weather));
     const signature=label(g,'Signature',input('text',s.signature,80),'Shown on the envelope (when enabled) and in the gift controls.');

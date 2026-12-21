@@ -24,21 +24,7 @@ function carolMotif(day,extra=''){
  const i=day-1;symbol.style.setProperty('--motif-x',(i%4)*100/3+'%');symbol.style.setProperty('--motif-y',Math.floor(i/4)*50+'%');
  return symbol;
 }
-function setupCarolArt(){
- if(!isTwelveArt())return;
- document.body.classList.add('twelve-art-edition');
- const surround=node('div','carol-surround');surround.setAttribute('aria-hidden','true');
- for(let side=0;side<2;side++){
-  const rail=node('div','carol-rail');
-  for(let i=side*6+1;i<=side*6+6;i++){const item=node('div','carol-medallion');item.dataset.day=String(i);item.title=carolGifts[i-1];item.append(carolMotif(i),node('span','carol-medallion-number',String(i)));rail.append(item)}
-  surround.append(rail)
- }
- document.querySelector('.mast').after(surround);
-}
-function highlightCarolArt(){
- if(!isTwelveArt())return;
- document.querySelectorAll('.carol-medallion').forEach(item=>item.classList.toggle('is-current',Number(item.dataset.day)===page));
-}
+function setupCarolArt(){if(isTwelveArt())document.body.classList.add('twelve-art-edition')}
 function artBackdropSelected(){return !!recipient&&state.experience?.settings?.backdrop==='frozen-river'}
 function setupArtBackdrop(){
  if(!artBackdropSelected())return;
@@ -82,7 +68,7 @@ function renderBook(){
   left.append(node('p','leaf-kicker','DAY '+String(page).padStart(2,'0')+' OF CHRISTMAS'),carolMotif(page,'carol-page-emblem'),node('h2','leaf-heading carol-gift-title',carolGifts[page-1]),node('div','carol-rule','✦'),node('p','carol-personal-to',name?'For '+name:'Made for you'),node('p','leaf-message',message||'A little moment to make you smile.'),node('p','leaf-signature',sender));
  }else left.append(node('div','ornament','✧'),node('p','leaf-kicker',isFestive()?'DAY '+String(page).padStart(2,'0')+' OF CHRISTMAS':pageCount===1?'A LITTLE NOTE':'CHAPTER '+String(page).padStart(2,'0')),node('h2','leaf-heading',name?'For '+name:'Made for you'),node('p','leaf-message',message||'A little moment to make you smile.'),node('p','leaf-signature',sender),node('div','ornament','❧'));right.append(node('div','ornament','✧'),node('div','page-media'),node('p','page-note','Loading your surprise…'),node('span','page-number',pageCount===1?'':page+' / '+pageCount));spread.append(left,right);object.append(spread)}
  shell.append(object);const nav=node('nav','book-controls');nav.setAttribute('aria-label','Book navigation');const prev=btn(page===1?'← Cover':'← Previous','book-nav',()=>showPage(Math.max(0,page-1)));prev.disabled=!page;const count=node('span','book-counter',page?(pageCount===1?'Inside your card':'Page '+page+' of '+pageCount):(pageCount===1?'Greeting card':pageCount+(isTwelveArt()?' days · 12 paintings':' illustrated pages')));count.setAttribute('aria-live','polite');nav.append(prev,count,btn(!page?'Open →':page===pageCount?(pageCount===1?'Close card ↗':'Close book ↗'):'Next →','book-nav primary',()=>showPage(!page?1:page===pageCount?0:page+1)));shell.append(nav);
- if(page&&pageCount>1){const dots=node('div','page-dots');for(let i=1;i<=pageCount;i++){const b=btn(String(i),'page-dot',()=>showPage(i));b.setAttribute('aria-label','Page '+i);if(i===page)b.setAttribute('aria-current','page');dots.append(b)}shell.append(dots)}grid.append(shell);highlightCarolArt();
+ if(page&&pageCount>1){const dots=node('div','page-dots');for(let i=1;i<=pageCount;i++){const b=btn(String(i),'page-dot',()=>showPage(i));b.setAttribute('aria-label','Page '+i);if(i===page)b.setAttribute('aria-current','page');dots.append(b)}shell.append(dots)}grid.append(shell);
 }
 // A turning sheet is a small articulated 3D mesh. Each strip is a
 // two-sided piece of the same page, with a moving bend and light.
