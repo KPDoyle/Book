@@ -59,3 +59,11 @@ test('twelve days edition is an independent per-book setting preserving the fine
  assert.throws(()=>applyExperience(c,{settings:{edition:'arbitrary-theme'}}),e=>e.status===400);
  assert.throws(()=>applyExperience(gift(),{settings:{edition:'twelve-days-art'}}),e=>e.status===400);
 });
+
+test('pages-only Twelve Days style preserves original cover and all artwork and notes',()=>{
+ const c={...gift(),doors:Array.from({length:12},(_,i)=>({note:'Animal fact '+i,media:{id:'art'+i},photoPath:'private/photo'+i})),backgroundPath:'private/custom-cover',background:'Twelve Days of Christmas'};
+ const next=applyExperience(c,{settings:{edition:'twelve-days-pages'}});
+ assert.equal(publicExperience(next).settings.edition,'twelve-days-pages');
+ assert.equal(next.background,c.background);assert.equal(next.backgroundPath,c.backgroundPath);assert.deepEqual(next.doors,c.doors);
+ assert.throws(()=>applyExperience(gift(),{settings:{edition:'twelve-days-pages'}}),e=>e.status===400);
+});
