@@ -176,3 +176,17 @@ body.festive-twelve{isolation:isolate;background:#0b2036}.festive-scenery{positi
 .festive-twelve .book-counter{background:#071a2de8;color:#fff0c7;border:1px solid #c8a974;border-radius:30px;padding:8px 14px}
 .festive-twelve .page-dot:not([aria-current="page"]){background:#0a2138e8;color:#fff0c7;border-color:#c8a974}
 .festive-twelve footer,.festive-twelve header{text-shadow:0 1px 4px #071a2d,0 0 12px #071a2d}
+
+/* Optional recipient-only gallery backdrop; the cover and leaves remain independent. */
+body.art-backdrop{isolation:isolate;background:#152b38}
+.art-backdrop-scene{position:fixed;inset:0;z-index:-2;pointer-events:none;background:
+ linear-gradient(180deg,#091a2b99 0%,#091a2b4d 24%,#091a2b22 50%,#091a2b66 100%),
+ radial-gradient(ellipse at center,transparent 30%,#06172755 100%),
+ url('/art/van-der-neer-frozen-river.webp') center 56%/cover no-repeat}
+.art-backdrop .post-exp-weather{z-index:-1}
+.art-backdrop .mast h1,.art-backdrop header,.art-backdrop footer{text-shadow:0 2px 5px #061525,0 0 18px #061525}
+.art-backdrop .book-shell{filter:drop-shadow(0 4px 14px #06152566)}
+.art-backdrop .book-counter{background:#071a2de8;color:#fff0c7;border:1px solid #c8a974;border-radius:30px;padding:8px 14px}
+.art-backdrop .page-dot:not([aria-current="page"]){background:#0a2138e8;color:#fff0c7;border-color:#c8a974}
+.art-backdrop-credit{display:block;width:fit-content;max-width:100%;margin:0 auto 14px;color:#f9e8c5;font:italic 12px/1.45 Georgia,serif;letter-spacing:0;text-decoration:underline;text-underline-offset:3px;background:#0b2137ce;padding:5px 12px;border-radius:14px}
+@media(max-width:540px){.art-backdrop-scene{background-position:center 55%}.art-backdrop .book-counter{padding:6px 9px}}

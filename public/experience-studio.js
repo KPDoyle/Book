@@ -9,7 +9,7 @@
   const noun=()=>kind==='book'?'page':'window';
   const nounPlural=()=>noun()+'s';
   const capital=()=>noun()[0].toUpperCase()+noun().slice(1);
-  const defaultSettings={envelope:false,palette:'navy',music:'off',weather:'original',signature:'',replyEmail:'',occasionDate:'',trackViews:false};
+  const defaultSettings={envelope:false,palette:'navy',music:'off',weather:'original',backdrop:'original',signature:'',replyEmail:'',occasionDate:'',trackViews:false};
   const activityNames={none:'No activity',quiz:'Personal quiz',memory:'Memory matching',jigsaw:'Picture puzzle',hunt:'Hidden stars'};
   const settings=()=>({...defaultSettings,...model.experience?.settings});
   function encodeFile(file){return new Promise((resolve,reject)=>{const r=new FileReader();r.onerror=()=>reject(Error('The file could not be read.'));r.onload=()=>resolve(String(r.result).split(',')[1]);r.readAsDataURL(file)})}
@@ -64,9 +64,10 @@
     const envelope=checkbox(g,'Open with an animated envelope and wax seal',s.envelope);
     const palette=label(g,'Envelope colour',options([['navy','Midnight blue'],['cranberry','Cranberry red'],['forest','Forest green'],['ivory','Cream & gold']],s.palette));
     const music=label(g,'Original instrumental ambience',options([['off','None'],['winter','Winter bells'],['garden','Garden piano'],['evening','Evening calm']],s.music));
+    const backdrop=label(g,'Background behind the book',options([['original','Keep original surroundings'],['frozen-river','Winter art · Sports on a Frozen River']],s.backdrop),'A separate backdrop. Your cover, page illustrations and personal notes stay unchanged.');
     const weather=label(g,'Animated atmosphere',options([['original','Keep original theme'],['snow','Falling snow'],['blossom','Drifting petals'],['fireflies','Fireflies'],['still','Still scenery']],s.weather));
     const signature=label(g,'Signature',input('text',s.signature,80),'Shown on the envelope (when enabled) and in the gift controls.');
-    p.append(button('Save presentation',()=>commit({experience:'1'},{settings:{envelope:envelope.checked,palette:palette.value,music:music.value,weather:weather.value,signature:signature.value}},'Presentation saved. Open Preview & share to see it.'),'post-exp-primary'));
+    p.append(button('Save presentation',()=>commit({experience:'1'},{settings:{envelope:envelope.checked,palette:palette.value,music:music.value,weather:weather.value,backdrop:backdrop.value,signature:signature.value}},'Presentation saved. Open Preview & share to see it.'),'post-exp-primary'));
   }
   function coverage(p,section){
     const count=model.doors.length,saved=Object.keys(model.experience?.[section]||{}).filter(d=>Number(d)>=1&&Number(d)<=count).length;
@@ -173,7 +174,7 @@
   function renderImport(){
     const p=$('post-exp-import'),g=box(p,'Use your own creative assistant','Import notes, game questions and presentation settings from ChatGPT or another creator. Existing images and recordings remain untouched. Review the package before applying it.');
     const n=model.doors.length,example={settings:{envelope:true,palette:'navy',weather:'snow',music:'winter'},notes:{'1':'Your personal note here'},activities:{'1':{type:'quiz',question:'Which of these is a fox?',choices:['A fox','An otter','A hedgehog'],answer:0,explanation:'Foxes are wonderful woodland animals.'}}};
-    const prompt='Create an original, personalised '+kind+' with '+n+' '+(kind==='book'?'pages':'windows')+'. Return ONLY valid JSON in this format: '+JSON.stringify(example)+'. Notes must be at most 320 characters each, page/window numbers from 1 to '+n+'. Activities are optional: quiz (3 choices, answer 0–2, explanation), memory, jigsaw or hunt. Settings: envelope true/false, palette navy/cranberry/forest/ivory, weather original/snow/blossom/fireflies/still, music off/winter/garden/evening. Use no private contact information.';
+    const prompt='Create an original, personalised '+kind+' with '+n+' '+(kind==='book'?'pages':'windows')+'. Return ONLY valid JSON in this format: '+JSON.stringify(example)+'. Notes must be at most 320 characters each, page/window numbers from 1 to '+n+'. Activities are optional: quiz (3 choices, answer 0–2, explanation), memory, jigsaw or hunt. Settings: envelope true/false, palette navy/cranberry/forest/ivory, weather original/snow/blossom/fireflies/still, backdrop original/frozen-river, music off/winter/garden/evening. Use no private contact information.';
     const actions=make('div',null,'post-exp-actions');actions.append(button('Copy prompt for ChatGPT',async()=>{try{await navigator.clipboard.writeText(prompt);status('Prompt copied. Paste it into ChatGPT with your creative brief.')}catch{status('Copy the following prompt manually: '+prompt)}}),button('Download current creative package',()=>{const {signature,replyEmail,occasionDate,trackViews,...safe}=settings();download(kind+'-creative-package.json',JSON.stringify({settings:safe,notes:Object.fromEntries(model.doors.map((d,i)=>[String(i+1),d.note||''])),activities:model.experience?.activities||{}},null,2),'application/json')}));g.append(actions);
     const raw=label(g,'Paste a JSON creative package',textarea('',0,8));raw.placeholder=JSON.stringify(example,null,2);
     const preview=make('div',null,'post-exp-summary');g.append(preview);let parsed=null;
@@ -183,7 +184,7 @@
       try{if(raw.value.length>80000)throw Error('Package is too large.');let value=JSON.parse(raw.value.trim().replace(/^\x60\x60\x60(?:json)?\s*/i,'').replace(/\s*\x60\x60\x60$/,''));
         if(!value||typeof value!=='object'||Array.isArray(value))throw Error('Use a JSON object.');if(!value.settings&&!value.notes&&!value.activities)throw Error('Include at least settings, notes or activities.');
         for(const section of ['notes','activities'])if(value[section]){if(typeof value[section]!=='object'||Array.isArray(value[section]))throw Error('Use numbered '+section+'.');for(const key of Object.keys(value[section]))if(!/^\d+$/.test(key)||Number(key)<1||Number(key)>n)throw Error('Page/window '+key+' does not exist.')}
-        const safe={};if(value.settings){const allowed=['envelope','palette','music','weather','signature'];safe.settings=Object.fromEntries(Object.entries(value.settings).filter(([k])=>allowed.includes(k)));}
+        const safe={};if(value.settings){const allowed=['envelope','palette','music','weather','backdrop','signature'];safe.settings=Object.fromEntries(Object.entries(value.settings).filter(([k])=>allowed.includes(k)));}
         if(value.notes)safe.notes=value.notes;if(value.activities)safe.activities=value.activities;
         parsed=safe;preview.replaceChildren(make('strong','Review before applying'),make('p',Object.keys(safe.notes||{}).length+' note(s), '+Object.keys(safe.activities||{}).length+' activity change(s), '+Object.keys(safe.settings||{}).length+' presentation setting(s).'));
         for(const [k,v] of Object.entries(safe.notes||{}).slice(0,25))preview.append(make('p',(kind==='book'?'Page ':'Window ')+k+': '+String(v).slice(0,320)));

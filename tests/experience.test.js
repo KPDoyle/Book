@@ -35,3 +35,15 @@ test('recordings can share a single file across pages without premature removal'
  assert.deepEqual(unreferencedMediaPaths(before,{2:{path:'shared'},3:{path:'other'}}),[]);
  assert.deepEqual(unreferencedMediaPaths(before,{3:{path:'new'}}),['shared','other']);
 });
+
+test('art backdrop and snow are separate presentation choices and preserve cover and pages',()=>{
+ const c={...gift(),background:'Twelve Days of Christmas',backgroundPath:'private/cover'};
+ const next=applyExperience(c,{settings:{backdrop:'frozen-river',weather:'snow'}});
+ assert.equal(publicExperience(next).settings.backdrop,'frozen-river');
+ assert.equal(publicExperience(next).settings.weather,'snow');
+ assert.equal(cloneExperience(next).settings.backdrop,'frozen-river');
+ assert.equal(next.background,c.background);assert.equal(next.backgroundPath,c.backgroundPath);assert.deepEqual(next.doors,c.doors);
+ assert.equal(applyExperience(next,{settings:{weather:'still'}}).experience.settings.backdrop,'frozen-river');
+ assert.equal(applyExperience(next,{settings:{backdrop:'original'}}).experience.settings.weather,'snow');
+ assert.throws(()=>applyExperience(c,{settings:{backdrop:'https://untrusted.example/image'}}),e=>e.status===400);
+});

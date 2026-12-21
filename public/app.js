@@ -17,15 +17,27 @@ const festiveTheme='Twelve Days of Christmas';
 const festiveScenes=['village','woodland','market'].map(name=>'/seasonal/twelve-days/'+name+'.webp');
 let festiveIndex=0,festiveTimer=0,festiveRequest=0;
 function isFestive(){return !!recipient&&state.background===festiveTheme&&!state.customBackground}
+function artBackdropSelected(){return !!recipient&&state.experience?.settings?.backdrop==='frozen-river'}
+function setupArtBackdrop(){
+ if(!artBackdropSelected())return;
+ document.body.classList.add('art-backdrop');
+ const stage=node('div','art-backdrop-scene');stage.setAttribute('aria-hidden','true');document.body.prepend(stage);
+ const footer=document.querySelector('footer');
+ if(footer){
+  const credit=node('a','art-backdrop-credit','Background: Aert van der Neer, Sports on a Frozen River (c. 1660) · The Met');
+  credit.href='https://www.metmuseum.org/art/collection/search/437192';
+  credit.target='_blank';credit.rel='noopener noreferrer';footer.prepend(credit);
+ }
+}
 function setFestiveScene(index){
- if(!isFestive())return;
+ if(!isFestive()||artBackdropSelected())return;
  const list=festiveScenes;
  festiveIndex=(index+list.length)%list.length;
  const url=list[festiveIndex],request=++festiveRequest;
  const preload=new Image();preload.onload=()=>{if(request!==festiveRequest)return;const stage=document.querySelector('.festive-scenery');if(stage){const active=stage.querySelector('.active'),next=stage.querySelector('.festive-layer:not(.active)');next.style.backgroundImage='linear-gradient(180deg,#08192b40,#08192b25),url("'+url+'")';next.classList.add('active');active.classList.remove('active')}};preload.src=url;
 }
 function setupFestive(){
- if(!isFestive())return;document.body.classList.add('festive-twelve');
+ if(!isFestive()||artBackdropSelected())return;document.body.classList.add('festive-twelve');
  const stage=node('div','festive-scenery');stage.setAttribute('aria-hidden','true');stage.append(node('div','festive-layer active'),node('div','festive-layer'),node('div','festive-snow'));document.body.prepend(stage);
  setFestiveScene(0);
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)festiveTimer=setInterval(()=>{if(document.visibilityState==='visible'&&!activeTurn)setFestiveScene(festiveIndex+1)},9000);
@@ -132,6 +144,6 @@ async function showPage(n,animate=true){
 document.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]')||(role==='admin'&&document.querySelector('.street-scroll').hidden)||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.altKey||e.ctrlKey||e.metaKey)return;if(e.key==='ArrowRight'&&page<pageCount){e.preventDefault();showPage(page+1)}else if(e.key==='ArrowLeft'&&page>0){e.preventDefault();showPage(page-1)}});
 el('grid').addEventListener('touchstart',e=>{touchX=e.changedTouches[0].clientX},{passive:true});el('grid').addEventListener('touchend',e=>{const d=e.changedTouches[0].clientX-touchX;if(d< -45&&page<pageCount)showPage(page+1);else if(d>45&&page>0)showPage(page-1)},{passive:true});
 for(const id of ['recipientName','senderName','dedication'])el(id).addEventListener('input',()=>{if(page)showPage(page,false);else renderBook()});
-async function start(){if(role==='admin'){const r=await fetch('/api/owner?action=status',{cache:'no-store'});if(!r.ok)throw Error('Book studio is not configured.');const s=await r.json();if(!s.loggedIn){location.replace('/owner.html');return}el('adminHome').hidden=false;el('adminHome').onclick=()=>location.assign('/');el('studioLogout').hidden=false;el('studioLogout').onclick=async()=>{const r=await fetch('/api/owner?action=logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});if(r.ok)location.replace('/owner.html')}}else if(recipient){const r=await fetch('/api/recipients',{headers,cache:'no-store'});if(!r.ok)throw Error('This invitation is unavailable or has been deleted.');state=await r.json();pageCount=state.unlocked||6;street.style.setProperty('--street','url("'+(state.customBackgroundUrl||coverUrl(state.background))+'")');setupFestive();PostExperience.setup(state,{headers,preview:state.preview,key:recipient});document.querySelector('.mast h1').textContent=state.recipientName?'A gift for '+state.recipientName:'A gift for you';if(state.preview&&params.get('embed')!=='1'){el('adminHome').hidden=false;el('adminHome').onclick=()=>location.assign('/#admin=session&edit='+encodeURIComponent(recipient.split('.')[0]))}}else{el('samplePicker').hidden=false;PostExperience.addSample();const p=document.querySelector('.mast p');p.hidden=false;p.textContent='Create a beautifully illustrated book or animated greeting card, filled with the things they love.'}renderBook()}
+async function start(){if(role==='admin'){const r=await fetch('/api/owner?action=status',{cache:'no-store'});if(!r.ok)throw Error('Book studio is not configured.');const s=await r.json();if(!s.loggedIn){location.replace('/owner.html');return}el('adminHome').hidden=false;el('adminHome').onclick=()=>location.assign('/');el('studioLogout').hidden=false;el('studioLogout').onclick=async()=>{const r=await fetch('/api/owner?action=logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});if(r.ok)location.replace('/owner.html')}}else if(recipient){const r=await fetch('/api/recipients',{headers,cache:'no-store'});if(!r.ok)throw Error('This invitation is unavailable or has been deleted.');state=await r.json();pageCount=state.unlocked||6;street.style.setProperty('--street','url("'+(state.customBackgroundUrl||coverUrl(state.background))+'")');setupArtBackdrop();setupFestive();PostExperience.setup(state,{headers,preview:state.preview,key:recipient});document.querySelector('.mast h1').textContent=state.recipientName?'A gift for '+state.recipientName:'A gift for you';if(state.preview&&params.get('embed')!=='1'){el('adminHome').hidden=false;el('adminHome').onclick=()=>location.assign('/#admin=session&edit='+encodeURIComponent(recipient.split('.')[0]))}}else{el('samplePicker').hidden=false;PostExperience.addSample();const p=document.querySelector('.mast p');p.hidden=false;p.textContent='Create a beautifully illustrated book or animated greeting card, filled with the things they love.'}renderBook()}
 renderBook();start().catch(e=>{el('hint').hidden=false;el('hint').textContent=e.message;el('grid').hidden=true});
 
