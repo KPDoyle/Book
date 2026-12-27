@@ -79,3 +79,15 @@ test('custom uploaded scenery, cover title, snow and themed activities preserve 
  assert.equal(saved.experience.activities[1].theme,'grinch');
  assert.throws(()=>applyExperience(c,{settings:{coverTitle:'a'.repeat(81)}}));
 });
+
+test('true-false activities store two canonical choices with immediate-answer metadata and preserve three-choice quizzes',()=>{
+ const book=gift();
+ const saved=applyExperience(book,{activities:{1:{type:'truefalse',question:'Horses see every colour.',answer:1,explanation:'They have dichromatic colour vision.'},2:{type:'quiz',question:'Which?',choices:['A','B','C'],answer:2}}});
+ assert.deepEqual(pageExperience(saved,1).activities[1],{type:'truefalse',question:'Horses see every colour.',choices:['True','False'],answer:1,explanation:'They have dichromatic colour vision.'});
+ assert.deepEqual(pageExperience(saved,2).activities[2].choices,['A','B','C']);
+ assert.throws(()=>applyExperience(book,{activities:{1:{type:'truefalse',question:'Statement',answer:2}}}),e=>e.status===400);
+ assert.throws(()=>applyExperience(book,{activities:{1:{type:'truefalse',question:'',answer:0}}}),e=>e.status===400);
+ const memory=applyExperience(saved,{activities:{2:{type:'memory',theme:'horses-dogs'}}});
+ assert.equal(memory.experience.activities[2].theme,'horses-dogs');
+ assert.deepEqual(memory.doors,book.doors);
+});
