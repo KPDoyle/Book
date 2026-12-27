@@ -126,14 +126,14 @@
       if(!days.length){status('Every '+noun()+' already has an activity. Choose a single '+noun()+' or replace existing activities.',true);return}
       if(scope.value==='all'&&days.some(d=>model.experience?.activities?.[d])&&!confirm((a?'Replace':'Remove')+' existing activities on every '+noun()+'?'))return;
       if(scope.value==='missing'&&!a){status('Choose an activity to fill unconfigured '+nounPlural()+'.',true);return}
-      if(await commit({experience:'1'},{activities:Object.fromEntries(days.map(d=>[d,a]))},'Activity saved on '+days.length+' '+(days.length===1?noun():nounPlural())+'.'))renderActivity();
+      if(await commit({experience:'1'},{activities:Object.fromEntries(days.map(d=>[d,a]))},'Activity saved on '+days.length+' '+(days.length===1?noun():nounPlural())+'. Open the recipient preview to play.'))renderActivity();
     },'post-exp-primary');
     scope.onchange=()=>{save.textContent=scope.value==='one'?'Save on '+capital()+' '+selectedDay:scope.value==='all'?'Apply to all '+model.doors.length+' '+nounPlural():'Fill '+daysFor('missing','activities').length+' remaining '+nounPlural()};
     actions.append(save);if(!pageOnly)actions.append(button('Add a mix to all empty '+nounPlural(),async()=>{
       const days=daysFor('missing','activities');if(!days.length){status('Every '+noun()+' already has an activity.');return}
       if(!allowLeave())return;
       const types=['memory','jigsaw','hunt'],mix=Object.fromEntries(days.map(d=>[d,{type:types[(d-1)%types.length],theme:getTheme()}]));
-      if(await commit({experience:'1'},{activities:mix},'A mix of activities saved on '+days.length+' '+nounPlural()+'.'))renderActivity();
+      if(await commit({experience:'1'},{activities:mix},'A mix of activities saved on '+days.length+' '+nounPlural()+'. Open the recipient preview to play.'))renderActivity();
     }));
     p.append(actions);
   }
@@ -212,7 +212,7 @@
     p.append(button('Save delivery preferences',()=>commit({experience:'1'},{settings:{occasionDate:date.value,replyEmail:reply.value,trackViews:track.checked}},'Delivery preferences saved.'),'post-exp-primary'));
   }
   // Embedded page editor: independent of book/note draft state and uses the same validation/schema.
-  function mountPage({container,gift,product,day,save,source,headers,onRecordings,message='' }){
+  function mountPage({container,gift,product,day,save,source,headers,onRecordings,onDirty=()=>{},message='' }){
     if(!container||!gift?.id)return;
     // Inline quiz inputs sit inside the note form; Enter must not submit the note.
     container.onkeydown=event=>{if(event.key==='Enter'&&event.target.tagName==='INPUT'){event.preventDefault()}};
@@ -226,7 +226,7 @@
       PostExperience.previewActivity(activity,source);
     });
     function update(a){
-      if(JSON.stringify(a)===JSON.stringify(saved))inlineDrafts.delete(key);else inlineDrafts.set(key,a);preview.disabled=!a;feedback.textContent=inlineDrafts.has(key)?'Unsaved activity — select Save activity on '+title+' '+day+'.':(saved?activityNames[saved.type]+' saved':'No activity saved');
+      if(JSON.stringify(a)===JSON.stringify(saved))inlineDrafts.delete(key);else inlineDrafts.set(key,a);preview.disabled=!a;onDirty();feedback.textContent=inlineDrafts.has(key)?'Unsaved activity — select Save activity on '+title+' '+day+'.':(saved?activityNames[saved.type]+' saved':'No activity saved');
     }
     const {readActivity}=activityFields(fields,existing||{type:'none'},pageNoun,update);
     preview.disabled=!readActivity();
@@ -236,8 +236,8 @@
       const controls=[...container.querySelectorAll('button,input,textarea,select')].map(n=>[n,n.disabled]);controls.forEach(([n])=>n.disabled=true);
       try{
         const updated=await save(a);if(!updated)return;
-        inlineDrafts.delete(key);
-        mountPage({container,gift:updated,product,day,save,source,headers,onRecordings,message:a?'Activity saved on '+title+' '+day+'.':'Activity removed from '+title+' '+day+'.'});
+        inlineDrafts.delete(key);onDirty();
+        mountPage({container,gift:updated,product,day,save,source,headers,onRecordings,onDirty,message:a?'Activity saved on '+title+' '+day+'. It will appear on this page in the recipient’s book.':'Activity removed from '+title+' '+day+'.'});
       }catch(error){feedback.textContent=error.message||'Could not save the activity. Please try again.'}
       finally{controls.forEach(([n,disabled])=>n.disabled=disabled)}
     },'post-exp-inline-save');
@@ -251,6 +251,10 @@
   }
   window.PostExperienceStudio={
     mountPage,
+    activityName(activity){return activityNames[activity?.type]||'No activity'},
+    hasDraft(id,day){return inlineDrafts.has(id+':'+day)},
+    getDraft(id,day){return inlineDrafts.get(id+':'+day)},
+    clearDraft(id,day){inlineDrafts.delete(id+':'+day)},
     firstDraft(id){if(!id)return null;const prefix=id+':';return [...inlineDrafts.keys()].filter(k=>k.startsWith(prefix)).map(k=>Number(k.slice(prefix.length))).sort((a,b)=>a-b)[0]||null},
     discardDrafts(id){for(const k of inlineDrafts.keys())if(k.startsWith(id+':'))inlineDrafts.delete(k)},
     open({gift,product,day=1,onSaved,tab='activities',onlyPage=false}){if(!gift?.id)return;model=gift;kind=product;pageOnly=onlyPage;selectedDay=Math.max(1,Math.min(gift.doors.length,Number(day)||1));saveCallback=onSaved;if(!dialog)makeDialog();$('postExpFor').textContent=(gift.recipientName?'For '+gift.recipientName:'Saved '+kind)+' · '+gift.doors.length+(kind==='book'?' pages':' windows');dialog.showModal();selectTab(tab,true);dialog.scrollTop=0},

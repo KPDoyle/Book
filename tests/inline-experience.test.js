@@ -29,13 +29,20 @@ function setup(){
   requests.push(body);
   // Execute the real backend model validation and merge.
   return {...applyExperience(context.current,body),version:String(Number(context.current.version)+1)};
- },post:body=>({body:JSON.stringify(body)}),current,activeDay:1,busy:false,studio:{inert:false},headers:{Authorization:'Bearer session'},activeSection:'windowSection',sharePreviewLink:'',mediaUrl:media=>'https://art.test/'+media.id,encodeURIComponent,requestAnimationFrame:fn=>fn(),status:el('studioStatus')});
+ },post:body=>({body:JSON.stringify(body)}),current,activeDay:1,drafts:new Map(),busy:false,studio:{inert:false},headers:{Authorization:'Bearer session'},activeSection:'windowSection',sharePreviewLink:'',mediaUrl:media=>'https://art.test/'+media.id,encodeURIComponent,requestAnimationFrame:fn=>fn(),status:el('studioStatus')});
  vm.runInContext(readFileSync(new URL('../public/experience-studio.js',import.meta.url),'utf8'),context);
  context.PostExperienceStudio=window.PostExperienceStudio;
  // Initialize only the actual owner experience wiring, without owner login or unrelated network calls.
  const studioSource=readFileSync(new URL('../public/studio.js',import.meta.url),'utf8');
- const begin=studioSource.indexOf('function syncPageExperience('),end=studioSource.indexOf('function display(c){',begin);
+ const begin=studioSource.indexOf('function updatePageSaveButton('),end=studioSource.indexOf('function display(c){',begin);
  vm.runInContext(studioSource.slice(begin,end),context);
+ // The combined page save executes the actual owner handler and backend merge.
+ context.work=async fn=>fn();
+ context.calendarChanged=()=>false;
+ context.display=updated=>{context.current=updated;context.renderPageExperience();context.updatePageSaveButton()};
+ context.updatePhotoTile=()=>{};
+ const saveStart=studioSource.indexOf('function saveWindow('),saveEnd=studioSource.indexOf("el('doorForm').onsubmit",saveStart);
+ vm.runInContext(studioSource.slice(saveStart,saveEnd),context);
  return {context,elements,el,previewed,requests};
 }
 const all=(container,tag)=>container.querySelectorAll(tag);
@@ -79,4 +86,30 @@ test('switching pages preserves an unsaved activity draft; saving another page d
  assert.equal(context.current.experience.activities[1].type,'memory');
  assert.equal(context.current.experience.activities[2].type,'hunt');
  assert.deepEqual(requests.map(r=>Object.keys(r.activities)),[['2'],['1']]);
+});
+
+test('Save page changes commits both the note and activity for that page only',async()=>{
+ const {context,el,requests}=setup();const editor=el('pageExperienceEditor');
+ context.renderPageExperience();assert.equal(context.PostExperienceStudio.hasDraft('private-gift',1),false);
+ const type=all(editor,'select')[0];type.value='memory';type.onchange();
+ assert.equal(el('saveNote').disabled,false);
+ el('dayNote').value='Updated greeting';context.drafts.set(1,['Updated greeting']);
+ await context.saveWindow(null);
+ assert.equal(context.current.doors[0].note,'Updated greeting');
+ assert.equal(context.current.doors[1].note,'Old note 2');
+ assert.equal(context.current.experience.activities[1].type,'memory');
+ assert.equal(context.current.experience.activities[2],undefined);
+ assert.equal(context.PostExperienceStudio.hasDraft('private-gift',1),false);
+ assert.equal(context.drafts.size,0);
+ assert.equal(el('saveNote').disabled,true);
+ assert.equal(requests.length,1);assert.deepEqual(Object.keys(requests[0].activities),['1']);assert.deepEqual(Object.keys(requests[0].notes),['1']);
+});
+test('Save page changes saves an activity-only draft without overwriting notes',async()=>{
+ const {context,el,requests}=setup();const editor=el('pageExperienceEditor');
+ context.activeDay=2;context.renderPageExperience();const type=all(editor,'select')[0];type.value='hunt';type.onchange();
+ await context.saveWindow(null);
+ assert.equal(context.current.experience.activities[2].type,'hunt');
+ assert.equal(context.current.doors[1].note,'Old note 2');
+ assert.equal(requests[0].notes,undefined);
+ assert.equal(el('saveNote').disabled,true);
 });

@@ -121,10 +121,21 @@
     mount(container,day,src,experience,context={}){
       if(!container)return;container.querySelector('.post-exp-page-actions')?.remove();const x=experience===undefined?payload:experience;
       const activity=opts.demo&&experience===undefined?sampleActivity(day):x?.activities?.[day],media=x?.media?.[day];if(!activity&&!media)return;
-      const actions=make('div',null,'post-exp-page-actions');actions.setAttribute('aria-label','Activities and personal messages');
-      if(activity)actions.append(button(names[activity.type]||'Play activity',()=>previewActivity(activity,src),'post-exp-action'));
+      const actions=make('div',null,'post-exp-page-actions'+(context.pagePlacement?' book-page-activity':''));actions.setAttribute('aria-label','Activities and personal messages for page '+day);actions.dataset.page=String(day);
+      if(context.pagePlacement)actions.append(make('span',activity?'Page activity':'Personal message','post-exp-activity-kicker'));
+      const activityButton=activity?button(names[activity.type]||'Play activity',()=>previewActivity(activity,src),'post-exp-action'):null;
+      if(activityButton)actions.append(activityButton);
       if(media)actions.append(button(media.kind==='video'?'▶ Watch personal video':'♪ Listen to personal message',()=>playMedia(day,media,{...opts,...context}),'post-exp-action'));
       const nav=container.querySelector('.book-controls');if(nav)nav.before(actions);else container.append(actions);
+      // Keep the puzzle's launcher visible while artwork is loading, and update
+      // it without rebuilding controls or closing a game already in progress.
+      function setPictureReady(ready,failed=false){
+        if(activity?.type!=='jigsaw'||!activityButton)return;
+        activityButton.disabled=!ready;
+        activityButton.textContent=ready?names.jigsaw:failed?'Picture puzzle unavailable':'Loading picture puzzle…';
+      }
+      if(context.pictureReady===false)setPictureReady(false);
+      return {setPictureReady};
     },
     clear(container){container?.querySelector('.post-exp-page-actions')?.remove()},
     addSample(){
