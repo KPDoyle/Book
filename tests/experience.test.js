@@ -67,3 +67,15 @@ test('pages-only Twelve Days style preserves original cover and all artwork and 
  assert.equal(next.background,c.background);assert.equal(next.backgroundPath,c.backgroundPath);assert.deepEqual(next.doors,c.doors);
  assert.throws(()=>applyExperience(gift(),{settings:{edition:'twelve-days-pages'}}),e=>e.status===400);
 });
+
+test('custom uploaded scenery, cover title, snow and themed activities preserve book data',()=>{
+ const c={backgroundPath:'private-custom.jpg',doors:Array.from({length:12},(_,i)=>({note:'Original note '+i,media:{id:'art'+i}}))};
+ const saved=applyExperience(c,{settings:{backdrop:'uploaded-cover',coverTitle:'A Very Grinchy Christmas',weather:'snow'},activities:{1:{type:'memory',theme:'grinch'},2:{type:'hunt',theme:'grinch'},3:{type:'jigsaw',theme:'grinch'}}});
+ assert.equal(saved.backgroundPath,c.backgroundPath);
+ assert.deepEqual(saved.doors,c.doors);
+ assert.equal(publicExperience(saved).settings.coverTitle,'A Very Grinchy Christmas');
+ assert.equal(saved.experience.settings.backdrop,'uploaded-cover');
+ assert.equal(saved.experience.settings.weather,'snow');
+ assert.equal(saved.experience.activities[1].theme,'grinch');
+ assert.throws(()=>applyExperience(c,{settings:{coverTitle:'a'.repeat(81)}}));
+});

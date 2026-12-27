@@ -28,6 +28,12 @@ function carolMotif(day,extra=''){
 function setupCarolArt(){if(isTwelveArt())document.body.classList.add('twelve-art-edition')}
 function artBackdropSelected(){return !!recipient&&state.experience?.settings?.backdrop==='frozen-river'}
 function setupArtBackdrop(){
+ if(state.experience?.settings?.backdrop==='uploaded-cover'&&state.customBackgroundUrl){
+  document.body.classList.add('uploaded-art-backdrop');
+  const stage=node('div','uploaded-backdrop-scene');stage.setAttribute('aria-hidden','true');
+  stage.style.setProperty('--uploaded-book-art','url('+JSON.stringify(state.customBackgroundUrl)+')');
+  document.body.prepend(stage);return;
+ }
  if(!artBackdropSelected())return;
  document.body.classList.add('art-backdrop');
  const stage=node('div','art-backdrop-scene');stage.setAttribute('aria-hidden','true');document.body.prepend(stage);
@@ -55,6 +61,12 @@ function createCover(){const name=val('recipientName','recipientName'),sender=va
  if(isTwelveArt()){
   cover.classList.add('carol-cover');
   panel.append(node('span','cover-kicker','A WINTER ART COLLECTION'),carolMotif(1,'carol-cover-emblem'),node('span','cover-title','The Twelve Days of Christmas'),node('span','cover-caption',name?'For '+name:'Especially for you'),node('span','carol-cover-from',sender?'From '+sender:''),node('span','cover-open','Open your book →'));
+  cover.append(panel);return cover;
+ }
+ const customTitle=recipient&&state.experience?.settings?.coverTitle;
+ if(customTitle){
+  cover.classList.add('custom-title-cover');if(state.experience?.settings?.weather==='snow')cover.classList.add('snow-cover');
+  panel.append(node('span','cover-kicker','A CHRISTMAS STORY'),node('span','cover-title',customTitle),node('span','cover-caption',name?'For '+name:'Especially for you'),node('span','custom-cover-sender',sender),node('span','cover-open','Open your book →'));
   cover.append(panel);return cover;
  }
  panel.append(node('span','cover-kicker',isFestive()?'A CHRISTMAS STORY':pageCount===1?'A PERSONAL GREETING':'A PERSONAL COLLECTION'),node('span','cover-title',isFestive()?'The Twelve Days of Christmas':name?'For '+name:pageCount===1?'Especially for you':'A little book of joy'),node('span','ornament','❧'),node('span','cover-caption',isFestive()?(name?'For '+name:'Made especially for you'):sender||'Made especially for you'),node('span','cover-open',pageCount===1?'Open your card  →':'Open your book  →'));cover.append(panel);return cover}

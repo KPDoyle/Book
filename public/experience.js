@@ -2,7 +2,7 @@
 (() => {
   const make=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
   const button=(text,fn,cls)=>{const b=make('button',text,cls);b.type='button';b.onclick=fn;return b};
-  const themeSymbols={animals:['🦊','🐈','🐕','🦡','🦉','🐿️'],christmas:['🎄','🔔','🎁','🕯️','🦌','⛄'],garden:['🌷','🦋','🐝','🌻','🐞','🌿'],travel:['✈️','🚂','🏔️','⛵','🧳','🗺️']};
+  const themeSymbols={animals:['🦊','🐈','🐕','🦡','🦉','🐿️'],christmas:['🎄','🔔','🎁','🕯️','🦌','⛄'],garden:['🌷','🦋','🐝','🌻','🐞','🌿'],travel:['✈️','🚂','🏔️','⛵','🧳','🗺️'],grinch:['💚','🐕','🎁','🎄','🦌','🛷']};
   let payload=null,opts={},toolbar,weatherLayer,gameDialog,mediaObjectUrl='',audioContext,audioTimer,step=0,viewConfirmed=false,setupKey='';
   const shuffle=values=>{const a=[...values];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
   const names={quiz:'Answer a little quiz',memory:'Play memory matching',jigsaw:'Solve the picture puzzle',hunt:'Find the hidden stars'};

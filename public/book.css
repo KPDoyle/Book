@@ -222,3 +222,19 @@ body.twelve-art-edition{isolation:isolate}
  .carol-leaf .leaf-message{font-size:clamp(14px,3.5vw,19px)}
  .carol-leaf .leaf-signature{font-size:14px}
 }
+
+/* Opt-in uploaded artwork behind the volume and a fully illustrated titled cover. */
+body.uploaded-art-backdrop{isolation:isolate;background:#102839}
+.uploaded-backdrop-scene{position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,#071a2a77 0%,#071a2a22 35%,#071a2a44 85%,#071a2a88),var(--uploaded-book-art) center/cover no-repeat}
+.uploaded-art-backdrop .mast,.uploaded-art-backdrop header,.uploaded-art-backdrop footer{text-shadow:0 2px 8px #071b28,0 0 14px #071b28}
+.uploaded-art-backdrop .book-counter{background:#071a2de8;color:#fff0c7;border:1px solid #c8a974;border-radius:30px;padding:8px 14px}
+.uploaded-art-backdrop .page-dot:not([aria-current="page"]){background:#0a2138e8;color:#fff0c7;border-color:#c8a974}
+.book-cover.custom-title-cover{align-items:start;justify-items:center;padding:7% 9%;background-image:linear-gradient(180deg,#07192b9c 0%,#07192b44 32%,transparent 65%),var(--street);background-position:center;background-size:cover!important}
+.custom-title-cover .cover-panel{min-width:0;width:100%;gap:5px;background:none;box-shadow:none;border:none;backdrop-filter:none;text-shadow:0 2px 5px #071d2d,0 0 13px #05131d;padding:3px;position:relative;z-index:2}
+.custom-title-cover .cover-title{font-size:clamp(25px,3.8vw,49px);line-height:1.02}
+.custom-title-cover .cover-caption{font-size:clamp(13px,1.7vw,20px)}
+.custom-title-cover .cover-open{font-size:10px;letter-spacing:.08em}
+.custom-cover-sender{font:italic 600 15px/1.15 var(--serif);color:#ffe5b1}
+.custom-title-cover.snow-cover:after{inset:-103px 0 0;z-index:1;opacity:.8;background-image:radial-gradient(circle,#fff 1px,transparent 2px),radial-gradient(circle,#fff9 1.6px,transparent 2.7px);background-position:4px 7px,31px 24px;background-size:71px 89px,117px 103px;animation:festiveSnow 13s linear infinite}
+@media(max-width:540px){.book-object.is-closed .book-cover.custom-title-cover{padding:8% 7%}.book-object.is-closed .custom-title-cover .cover-panel{gap:3px;padding:2px}.book-object.is-closed .custom-title-cover .cover-title{font-size:clamp(16px,4.5vw,26px)}.book-object.is-closed .custom-title-cover .cover-caption{font-size:13px}.custom-cover-sender{font-size:12px}.custom-title-cover .cover-open{font-size:8px}}
+@media(prefers-reduced-motion:reduce){.custom-title-cover.snow-cover:after{animation:none}}
