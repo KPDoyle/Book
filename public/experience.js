@@ -2,10 +2,10 @@
 (() => {
   const make=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
   const button=(text,fn,cls)=>{const b=make('button',text,cls);b.type='button';b.onclick=fn;return b};
-  const themeSymbols={animals:['🦊','🐈','🐕','🦡','🦉','🐿️'],christmas:['🎄','🔔','🎁','🕯️','🦌','⛄'],garden:['🌷','🦋','🐝','🌻','🐞','🌿'],travel:['✈️','🚂','🏔️','⛵','🧳','🗺️'],grinch:['💚','🐕','🎁','🎄','🦌','🛷'],'horses-dogs':['🐴','🐶','🐎','🐩','🐾','🦴']};
+  const themeSymbols={animals:['🦊','🐈','🐕','🦡','🦉','🐿️'],christmas:['🎄','🔔','🎁','🕯️','🦌','⛄'],garden:['🌷','🦋','🐝','🌻','🐞','🌿'],travel:['✈️','🚂','🏔️','⛵','🧳','🗺️'],grinch:['💚','🐕','🎁','🎄','🦌','🛷']};
   let payload=null,opts={},toolbar,weatherLayer,gameDialog,mediaObjectUrl='',audioContext,audioTimer,step=0,viewConfirmed=false,setupKey='';
   const shuffle=values=>{const a=[...values];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-  const names={quiz:'Answer a little quiz',truefalse:'True or false?',memory:'Play memory matching',jigsaw:'Solve the picture puzzle',hunt:'Find the hidden stars'};
+  const names={quiz:'Answer a little quiz',memory:'Play memory matching',jigsaw:'Solve the picture puzzle',hunt:'Find the hidden stars'};
   const sampleActivity=(day)=>[ {type:'quiz',question:'Which woodland animal has black-and-white stripes on its face?',choices:['A fox','A badger','A squirrel'],answer:1,explanation:'A badger’s striking facial markings make it easy to recognise.'},{type:'memory',theme:'animals'},{type:'jigsaw',theme:'animals'},{type:'hunt',theme:'christmas'} ][(day-1)%4];
   function stopSound(){
     clearInterval(audioTimer);audioTimer=0;
@@ -70,18 +70,6 @@
     const body=game('A little quiz',a.question),grid=make('div',null,'post-exp-quiz');body.append(grid);const result=live(body,'Choose the answer you think is right.');
     a.choices.forEach((value,index)=>{grid.append(button(value,()=>{if(index===a.answer){result.textContent='Correct! '+(a.explanation||'Well done.');grid.querySelectorAll('button').forEach(b=>b.disabled=true);grid.children[index].classList.add('is-correct')}else{result.textContent='Not quite — try another answer.';grid.children[index].disabled=true}},'post-exp-answer'))})
   }
-  function playTrueFalse(a){
-    const body=game('True or false?',a.question),grid=make('div',null,'post-exp-quiz post-exp-truefalse');body.append(grid);
-    const result=live(body,'Choose True or False.');
-    const labels=['True','False'];
-    labels.forEach((value,index)=>grid.append(button(value,()=>{
-      const correct=index===a.answer;
-      grid.querySelectorAll('button').forEach(b=>b.disabled=true);
-      grid.children[a.answer].classList.add('is-correct');
-      if(!correct)grid.children[index].classList.add('is-incorrect');
-      result.textContent=(correct?'Correct! ':'Not quite. ')+'The correct answer is '+labels[a.answer]+'.'+(a.explanation?' '+a.explanation:'');
-    },'post-exp-answer')));
-  }
   function playMemory(a){
     const body=game('Memory matching','Find the four matching pairs.'),grid=make('div',null,'post-exp-memory');body.append(grid);const result=live(body,'0 / 4 pairs');
     const icons=themeSymbols[a.theme]||themeSymbols.animals,values=shuffle([...icons.slice(0,4),...icons.slice(0,4)]);let first=null,locked=false,matched=0,attempts=0;
@@ -111,7 +99,7 @@
   }
   function previewActivity(activity,src){
     if(!activity)return;const img=typeof src==='function'?src():src;
-    switch(activity.type){case 'quiz':playQuiz(activity);break;case 'truefalse':playTrueFalse(activity);break;case 'memory':playMemory(activity);break;case 'jigsaw':playJigsaw(img);break;case 'hunt':playHunt(activity,img);break}
+    switch(activity.type){case 'quiz':playQuiz(activity);break;case 'memory':playMemory(activity);break;case 'jigsaw':playJigsaw(img);break;case 'hunt':playHunt(activity,img);break}
   }
   window.PostExperience={
     previewActivity,

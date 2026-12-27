@@ -10,7 +10,7 @@
   const nounPlural=()=>noun()+'s';
   const capital=()=>noun()[0].toUpperCase()+noun().slice(1);
   const defaultSettings={envelope:false,palette:'navy',music:'off',weather:'original',backdrop:'original',edition:'classic',coverTitle:'',signature:'',replyEmail:'',occasionDate:'',trackViews:false};
-  const activityNames={none:'No activity',quiz:'Personal quiz',truefalse:'True or false',memory:'Memory matching',jigsaw:'Picture puzzle',hunt:'Hidden stars'};
+  const activityNames={none:'No activity',quiz:'Personal quiz',memory:'Memory matching',jigsaw:'Picture puzzle',hunt:'Hidden stars'};
   const settings=()=>({...defaultSettings,...model.experience?.settings});
   function encodeFile(file){return new Promise((resolve,reject)=>{const r=new FileReader();r.onerror=()=>reject(Error('The file could not be read.'));r.onload=()=>resolve(String(r.result).split(',')[1]);r.readAsDataURL(file)})}
   function status(message,error=false){const n=$('postExpStatus');n.textContent=message;n.dataset.error=error?'true':'false'}
@@ -107,17 +107,11 @@
         answers=[0,1,2].map(i=>label(details,'Answer '+(i+1),input('text',a.choices?.[i]||'',100)));
         correct=label(details,'Correct answer',options([['0','Answer 1'],['1','Answer 2'],['2','Answer 3']],String(a.answer??0)));
         explanation=label(details,'Interesting detail after answering',textarea(a.explanation||'',240,2));
-      }else if(type.value==='truefalse'){
-        const a=existing.type==='truefalse'?existing:{};
-        q=label(details,'True or false statement',input('text',a.question||'',180));
-        correct=label(details,'Correct answer',options([['0','True'],['1','False']],String(a.answer??0)));
-        explanation=label(details,'Explanation revealed after answering',textarea(a.explanation||'',240,2));
-        details.append(make('p','The recipient sees the correct answer immediately after choosing True or False.','post-exp-intro'));
       }else if(type.value==='memory'||type.value==='hunt'){
-        theme=label(details,'Theme',options([['animals','Animals'],['christmas','Christmas'],['garden','Garden'],['travel','Travel'],['grinch','Grinch Christmas'],['horses-dogs','Horses & dogs']],existing.theme||'animals'));
+        theme=label(details,'Theme',options([['animals','Animals'],['christmas','Christmas'],['garden','Garden'],['travel','Travel'],['grinch','Grinch Christmas']],existing.theme||'animals'));
       }else if(type.value==='jigsaw')details.append(make('p','Each '+pageNoun+'’s own picture becomes a nine-piece swap puzzle.','post-exp-intro'));
     }
-    function readActivity(){return type.value==='none'?null:type.value==='quiz'?{type:'quiz',question:q.value,choices:answers.map(x=>x.value),answer:Number(correct.value),explanation:explanation.value}:type.value==='truefalse'?{type:'truefalse',question:q.value,choices:['True','False'],answer:Number(correct.value),explanation:explanation.value}:{type:type.value,theme:theme?.value||'animals'}}
+    function readActivity(){return type.value==='none'?null:type.value==='quiz'?{type:'quiz',question:q.value,choices:answers.map(x=>x.value),answer:Number(correct.value),explanation:explanation.value}:{type:type.value,theme:theme?.value||'animals'}}
     type.onchange=()=>{showFields();onChange(readActivity())};details.addEventListener('input',()=>onChange(readActivity()));details.addEventListener('change',()=>onChange(readActivity()));showFields();
     return {readActivity,getTheme:()=>theme?.value||'animals'};
   }
@@ -182,7 +176,7 @@
   function renderImport(){
     const p=$('post-exp-import'),g=box(p,'Use your own creative assistant','Import notes, game questions and presentation settings from ChatGPT or another creator. Existing images and recordings remain untouched. Review the package before applying it.');
     const n=model.doors.length,example={settings:{envelope:true,palette:'navy',weather:'snow',music:'winter'},notes:{'1':'Your personal note here'},activities:{'1':{type:'quiz',question:'Which of these is a fox?',choices:['A fox','An otter','A hedgehog'],answer:0,explanation:'Foxes are wonderful woodland animals.'}}};
-    const prompt='Create an original, personalised '+kind+' with '+n+' '+(kind==='book'?'pages':'windows')+'. Return ONLY valid JSON in this format: '+JSON.stringify(example)+'. Notes must be at most 320 characters each, page/window numbers from 1 to '+n+'. Activities are optional: quiz (3 choices, answer 0–2, explanation), truefalse (question, answer 0 for True or 1 for False, explanation), memory, jigsaw or hunt. The memory theme horses-dogs is available. Settings: envelope true/false, palette navy/cranberry/forest/ivory, weather original/snow/blossom/fireflies/still, backdrop original/frozen-river/uploaded-cover, coverTitle (optional, up to 80 characters), edition classic/twelve-days-pages/twelve-days-art (Twelve Days editions require 12 pages), music off/winter/garden/evening. Use no private contact information.';
+    const prompt='Create an original, personalised '+kind+' with '+n+' '+(kind==='book'?'pages':'windows')+'. Return ONLY valid JSON in this format: '+JSON.stringify(example)+'. Notes must be at most 320 characters each, page/window numbers from 1 to '+n+'. Activities are optional: quiz (3 choices, answer 0–2, explanation), memory, jigsaw or hunt. Settings: envelope true/false, palette navy/cranberry/forest/ivory, weather original/snow/blossom/fireflies/still, backdrop original/frozen-river/uploaded-cover, coverTitle (optional, up to 80 characters), edition classic/twelve-days-pages/twelve-days-art (Twelve Days editions require 12 pages), music off/winter/garden/evening. Use no private contact information.';
     const actions=make('div',null,'post-exp-actions');actions.append(button('Copy prompt for ChatGPT',async()=>{try{await navigator.clipboard.writeText(prompt);status('Prompt copied. Paste it into ChatGPT with your creative brief.')}catch{status('Copy the following prompt manually: '+prompt)}}),button('Download current creative package',()=>{const {signature,replyEmail,occasionDate,trackViews,...safe}=settings();download(kind+'-creative-package.json',JSON.stringify({settings:safe,notes:Object.fromEntries(model.doors.map((d,i)=>[String(i+1),d.note||''])),activities:model.experience?.activities||{}},null,2),'application/json')}));g.append(actions);
     const raw=label(g,'Paste a JSON creative package',textarea('',0,8));raw.placeholder=JSON.stringify(example,null,2);
     const preview=make('div',null,'post-exp-summary');g.append(preview);let parsed=null;
@@ -230,7 +224,6 @@
     const feedback=make('p',message||((saved?activityNames[saved.type]+' saved':'No activity saved')+(recording?' · Recording saved':'')),'post-exp-inline-status');feedback.setAttribute('role','status');feedback.setAttribute('aria-live','polite');
     const preview=button('Try activity',()=>{const activity=readActivity();if(!activity)return;
       if(activity.type==='quiz'&&(!activity.question.trim()||activity.choices.some(v=>!v.trim())||new Set(activity.choices.map(v=>v.trim())).size!==3)){feedback.textContent='Enter a question and three different answers to try your quiz.';return}
-      if(activity.type==='truefalse'&&!activity.question.trim()){feedback.textContent='Enter a true or false statement to try this activity.';return}
       PostExperience.previewActivity(activity,source);
     });
     function update(a){
